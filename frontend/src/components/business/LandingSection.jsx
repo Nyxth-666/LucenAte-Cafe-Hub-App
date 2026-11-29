@@ -5,7 +5,7 @@ import {
   Coffee,
 } from "lucide-react";
 
-function HomeSection() {
+function LandingSection() {
   return (
     <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 md:py-20 lg:grid-cols-2 lg:px-10">
       <div>
@@ -63,4 +63,4 @@ function HomeSection() {
   );
 }
 
-export default HomeSection;
+export default LandingSection;

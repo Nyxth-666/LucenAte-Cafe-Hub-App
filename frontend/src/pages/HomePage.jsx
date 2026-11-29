@@ -1,8 +1,4 @@
-import { useNavigate } from "react-router-dom";
-
-import Navbar from "../components/layout/Navbar";
-
-import HomeSection from "../components/business/HomeSection";
+import LandingSection from "../components/business/LandingSection";
 import ExploreLocalLucena from "../components/business/ExploreSection";
 import BrowseByCategory from "../components/business/BrowseByCategorySection";
 import HiddenGems from "../components/business/HiddenGemsSection";
@@ -16,7 +12,7 @@ function HomePage() {
         id="home"
         className="scroll-mt-24 py-12"
       >
-        <HomeSection />
+        <LandingSection />
       </section>
 
       <section
