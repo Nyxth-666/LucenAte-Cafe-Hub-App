@@ -10,7 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import BusinessCard from "./BusinessCard";
+import BusinessCard from "../business/BusinessCard";
 
 
 function ExploreSection() {

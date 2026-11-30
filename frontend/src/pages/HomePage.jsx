@@ -1,12 +1,8 @@
-import { useNavigate } from "react-router-dom";
-
-import Navbar from "../components/layout/Navbar";
-
-import HomeSection from "../components/business/HomeSection";
-import ExploreLocalLucena from "../components/business/ExploreSection";
-import BrowseByCategory from "../components/business/BrowseByCategorySection";
-import HiddenGems from "../components/business/HiddenGemsSection";
-import SurpriseSection from "../components/business/SurpriseSection";
+import LandingSection from "../components/home-page-section/LandingSection";
+import ExploreLocalLucena from "../components/home-page-section/ExploreSection";
+import BrowseByCategory from "../components/home-page-section/BrowseByCategorySection";
+import HiddenGems from "../components/home-page-section/HiddenGemsSection";
+import SurpriseSection from "../components/home-page-section/SurpriseSection";
 
 function HomePage() {
   return (
@@ -16,7 +12,7 @@ function HomePage() {
         id="home"
         className="scroll-mt-24 py-12"
       >
-        <HomeSection />
+        <LandingSection />
       </section>
 
       <section
