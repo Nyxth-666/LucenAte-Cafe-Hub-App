@@ -1,4 +1,5 @@
 import { Coffee } from "lucide-react";
+import { Link } from "react-router-dom";
 
 function SurpriseSection() {
   return (
@@ -21,12 +22,12 @@ function SurpriseSection() {
         </p>
       </div>
 
-      <button
-        type="button"
+      <Link
+        to="/surprise"
         className="mt-8 inline-flex items-center justify-center rounded-xl bg-accent px-8 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
       >
         Surprise me
-      </button>
+      </Link>
 
     </div>
   );

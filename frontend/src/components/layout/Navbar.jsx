@@ -68,12 +68,12 @@ function Navbar({ onSearch }) {
               Map
             </a>
 
-            <a
-              href="#surprise-me"
+            <Link
+              to="/surprise"
               className="shrink-0 text-sm font-medium text-text-secondary transition hover:text-accent"
             >
               Surprise Me
-            </a>
+            </Link>
           </nav>
 
           <form
