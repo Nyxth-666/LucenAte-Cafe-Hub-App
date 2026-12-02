@@ -61,12 +61,12 @@ function Navbar({ onSearch }) {
               Explore
             </Link>
 
-            <a
-              href="#map"
+            <Link
+              to="/map"
               className="shrink-0 text-sm font-medium text-text-secondary transition hover:text-accent"
             >
               Map
-            </a>
+            </Link>
 
             <Link
               to="/surprise"
