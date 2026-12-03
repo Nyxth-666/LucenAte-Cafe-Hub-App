@@ -1,8 +1,8 @@
-import LandingSection from "../components/home-page-section/LandingSection";
-import ExploreLocalLucena from "../components/home-page-section/ExploreSection";
-import BrowseByCategory from "../components/home-page-section/BrowseByCategorySection";
-import HiddenGems from "../components/home-page-section/HiddenGemsSection";
-import SurpriseSection from "../components/home-page-section/SurpriseSection";
+import LandingSection from "../components/home/LandingSection";
+import ExploreLocalLucena from "../components/home/ExploreSection";
+import BrowseByCategory from "../components/home/BrowseByCategorySection";
+import HiddenGems from "../components/home/HiddenGemsSection";
+import SurpriseSection from "../components/home/SurpriseSection";
 
 function HomePage() {
   return (
