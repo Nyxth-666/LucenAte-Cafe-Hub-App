@@ -12,6 +12,26 @@ import {
 
 import BusinessCard from "../business/BusinessCard";
 
+const BUSINESS_TYPES = [
+  { value: "ALL", label: "All places" },
+  { value: "COFFEE_SHOP", label: "Coffee Shop" },
+  { value: "CAFE", label: "Café" },
+  { value: "RESTAURANT", label: "Restaurant" },
+  { value: "BAKERY", label: "Bakery" },
+  { value: "DESSERT", label: "Dessert" },
+  { value: "FAST_FOOD", label: "Fast Food" },
+  { value: "TEA_SHOP", label: "Tea Shop" },
+];
+
+const CATEGORY_SLUGS = {
+  "coffee-shops": "COFFEE_SHOP",
+  cafes: "CAFE",
+  restaurants: "RESTAURANT",
+  bakeries: "BAKERY",
+  desserts: "DESSERT",
+  "fast-food": "FAST_FOOD",
+  "tea-shops": "TEA_SHOP",
+};
 
 function ExploreSection() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -56,12 +76,10 @@ function ExploreSection() {
         params.price_range = priceRange;
       }
 
-      if (selectedCategory === "coffee-shops") {
-        params.business_type = "CAFE";
-      }
+      const categoryFromUrl = CATEGORY_SLUGS[selectedCategory];
 
-      if (selectedCategory === "restaurants") {
-        params.business_type = "RESTAURANT";
+      if (categoryFromUrl) {
+        params.business_type = categoryFromUrl;
       }
 
       const response = await api.get("discovery/businesses/", {
@@ -110,7 +128,7 @@ function ExploreSection() {
         </h2>
 
         <p className="mt-3 text-text-secondary">
-          Browse local cafés and restaurants around the city.
+          Browse local cafés, restaurants, and other businesses around the city.
         </p>
       </div>
 
@@ -135,9 +153,11 @@ function ExploreSection() {
           onChange={(event) => setBusinessType(event.target.value)}
           className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-dark outline-none"
         >
-          <option value="ALL">All places</option>
-          <option value="CAFE">Cafés</option>
-          <option value="RESTAURANT">Restaurants</option>
+          {BUSINESS_TYPES.map((type) => (
+            <option key={type.value} value={type.value}>
+              {type.label}
+            </option>
+          ))}
         </select>
 
         <select
@@ -259,7 +279,7 @@ function ExploreSection() {
         </div>
       )}
     </div>
-  )
+  );
 }
 
 export default ExploreSection;

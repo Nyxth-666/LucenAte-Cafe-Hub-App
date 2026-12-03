@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, UtensilsCrossed, Coffee } from "lucide-react";
+import { Search, UtensilsCrossed } from "lucide-react";
 
 function BusinessMenu({ business }) {
   const [search, setSearch] = useState("");

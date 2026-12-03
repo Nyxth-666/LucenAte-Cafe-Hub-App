@@ -1,4 +1,43 @@
-import { Coffee, MapPin, Utensils } from "lucide-react";
+import {
+  Coffee,
+  MapPin,
+  Utensils,
+  Croissant,
+  CakeSlice,
+  Sandwich,
+  CupSoda,
+} from "lucide-react";
+
+const BUSINESS_TYPE_CONFIG = {
+  COFFEE_SHOP: {
+    label: "Coffee Shop",
+    icon: Coffee,
+  },
+  CAFE: {
+    label: "Café",
+    icon: Coffee,
+  },
+  RESTAURANT: {
+    label: "Restaurant",
+    icon: Utensils,
+  },
+  BAKERY: {
+    label: "Bakery",
+    icon: Croissant,
+  },
+  DESSERT: {
+    label: "Dessert",
+    icon: CakeSlice,
+  },
+  FAST_FOOD: {
+    label: "Fast Food",
+    icon: Sandwich,
+  },
+  TEA_SHOP: {
+    label: "Tea Shop",
+    icon: CupSoda,
+  },
+};
 
 function BusinessCard({ business }) {
   const location = business.locations?.[0];
@@ -13,11 +52,13 @@ function BusinessCard({ business }) {
         .join(", ")
     : "Lucena City";
 
-  const BusinessIcon =
-    business.business_type === "CAFE" ? Coffee : Utensils;
+  const typeConfig =
+    BUSINESS_TYPE_CONFIG[business.business_type] || {
+      label: "Local Business",
+      icon: Utensils,
+    };
 
-  const businessType =
-    business.business_type === "CAFE" ? "Cafe" : "Restaurant";
+  const BusinessIcon = typeConfig.icon;
 
   return (
     <article className="group overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
@@ -33,7 +74,7 @@ function BusinessCard({ business }) {
         </span>
 
         <span className="absolute bottom-4 left-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-text-dark">
-          {businessType}
+          {typeConfig.label}
         </span>
       </div>
 
@@ -48,7 +89,8 @@ function BusinessCard({ business }) {
         </p>
 
         <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-text-secondary">
-          {business.description || "Discover this local spot in Lucena City."}
+          {business.description ||
+            "Discover this local spot in Lucena City."}
         </p>
 
         {business.features?.length > 0 && (

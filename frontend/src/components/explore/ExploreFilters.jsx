@@ -82,7 +82,7 @@ function ExploreFilters() {
 
       <FilterGroup title="Category">
         <div className="flex flex-wrap gap-2">
-          {["Cafés", "Restaurants"].map((value) => (
+          {["Coffee Shop", "Cafés", "Restaurants", "Bakery", "Desert", "Fast Food", "Tea Shop"].map((value) => (
             <FilterChip
               key={value}
               label={value}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Clock,
   MapPin,
@@ -6,10 +7,12 @@ import {
   Mail,
   ChevronDown,
   ChevronUp,
+  ArrowUpRight,
 } from "lucide-react";
 
 function BusinessSidebar({ business }) {
   const [showAllHours, setShowAllHours] = useState(false);
+  const navigate = useNavigate();
 
   const location = business.locations?.[0];
   const hours = business.operating_hours || [];
@@ -38,6 +41,10 @@ function BusinessSidebar({ business }) {
       hour: "numeric",
       minute: "2-digit",
     });
+  };
+
+  const handleViewOnMap = () => {
+    navigate(`/map?business=${business.id}`);
   };
 
   return (
@@ -95,18 +102,33 @@ function BusinessSidebar({ business }) {
       </section>
 
       {/* Location */}
-      <section className="rounded-2xl border border-border bg-surface p-6">
-        <div className="flex items-center gap-2">
-          <MapPin size={20} className="text-accent" />
-          <h2 className="text-lg font-bold text-text-dark">
-            Location
-          </h2>
+      <button
+        type="button"
+        onClick={handleViewOnMap}
+        className="group w-full rounded-2xl border border-border bg-surface p-6 text-left transition hover:border-accent hover:shadow-md"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <MapPin size={20} className="text-accent" />
+            <h2 className="text-lg font-bold text-text-dark">
+              Location
+            </h2>
+          </div>
+
+          <ArrowUpRight
+            size={18}
+            className="text-text-secondary transition group-hover:text-accent"
+          />
         </div>
 
         <p className="mt-4 text-sm leading-6 text-text-secondary">
           {fullAddress}
         </p>
-      </section>
+
+        <p className="mt-4 text-xs font-semibold text-accent">
+          View on map
+        </p>
+      </button>
 
       {/* Contact */}
       <section className="rounded-2xl border border-border bg-surface p-6">
