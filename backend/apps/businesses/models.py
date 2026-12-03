@@ -12,8 +12,13 @@ class BusinessFeature(models.Model):
 class Business(models.Model):
 
     class BusinessType(models.TextChoices):
-        CAFE = "CAFE", "Cafe"
+        COFFEE_SHOP = "COFFEE_SHOP", "Coffee Shop"
+        CAFE = "CAFE", "Café"
         RESTAURANT = "RESTAURANT", "Restaurant"
+        BAKERY = "BAKERY", "Bakery"
+        DESSERT = "DESSERT", "Dessert"
+        FAST_FOOD = "FAST_FOOD", "Fast Food"
+        TEA_SHOP = "TEA_SHOP", "Tea Shop"
 
     class PriceRange(models.TextChoices):
         BUDGET = "₱", "₱"
