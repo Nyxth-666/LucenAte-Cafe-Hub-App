@@ -5,7 +5,42 @@ import {
   MapPin,
   Star,
   ArrowUpRight,
+  Croissant,
+  CakeSlice,
+  Sandwich,
+  CupSoda,
 } from "lucide-react";
+
+const BUSINESS_TYPE_CONFIG = {
+  COFFEE_SHOP: {
+    label: "Coffee Shop",
+    icon: Coffee,
+  },
+  CAFE: {
+    label: "Café",
+    icon: Coffee,
+  },
+  RESTAURANT: {
+    label: "Restaurant",
+    icon: Utensils,
+  },
+  BAKERY: {
+    label: "Bakery",
+    icon: Croissant,
+  },
+  DESSERT: {
+    label: "Dessert",
+    icon: CakeSlice,
+  },
+  FAST_FOOD: {
+    label: "Fast Food",
+    icon: Sandwich,
+  },
+  TEA_SHOP: {
+    label: "Tea Shop",
+    icon: CupSoda,
+  },
+};
 
 function BusinessGrid({
   businesses = [],
@@ -64,9 +99,13 @@ function BusinessGrid({
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {businesses.map((business) => {
-        const isCafe = business.business_type === "CAFE";
-        const Icon = isCafe ? Coffee : Utensils;
+        const typeConfig =
+          BUSINESS_TYPE_CONFIG[business.business_type] || {
+            label: "Local Business",
+            icon: Utensils,
+          };
 
+        const Icon = typeConfig.icon;
         const location = business.locations?.[0];
 
         return (
@@ -79,7 +118,7 @@ function BusinessGrid({
               <Icon size={42} className="text-primary-dark" />
 
               <span className="absolute left-3 top-3 rounded-full bg-surface px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-accent">
-                {isCafe ? "Café" : "Restaurant"}
+                {typeConfig.label}
               </span>
 
               <span className="absolute right-3 top-3 rounded-full bg-surface px-3 py-1 text-xs font-medium text-text-dark">

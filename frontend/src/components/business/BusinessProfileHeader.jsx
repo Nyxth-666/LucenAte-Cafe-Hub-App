@@ -1,8 +1,62 @@
-import { MapPin, Coffee, Utensils, Heart, Share2 } from "lucide-react";
+import {
+  MapPin,
+  Coffee,
+  Utensils,
+  Heart,
+  Share2,
+  Croissant,
+  CakeSlice,
+  Sandwich,
+  CupSoda,
+} from "lucide-react";
+
+const BUSINESS_TYPE_CONFIG = {
+  COFFEE_SHOP: {
+    label: "Coffee Shop",
+    description: "Local Coffee Shop",
+    icon: Coffee,
+  },
+  CAFE: {
+    label: "Café",
+    description: "Local Café",
+    icon: Coffee,
+  },
+  RESTAURANT: {
+    label: "Restaurant",
+    description: "Local Restaurant",
+    icon: Utensils,
+  },
+  BAKERY: {
+    label: "Bakery",
+    description: "Local Bakery",
+    icon: Croissant,
+  },
+  DESSERT: {
+    label: "Dessert",
+    description: "Dessert Shop",
+    icon: CakeSlice,
+  },
+  FAST_FOOD: {
+    label: "Fast Food",
+    description: "Fast Food Restaurant",
+    icon: Sandwich,
+  },
+  TEA_SHOP: {
+    label: "Tea Shop",
+    description: "Local Tea Shop",
+    icon: CupSoda,
+  },
+};
 
 function BusinessProfileHeader({ business }) {
-  const isCafe = business.business_type === "CAFE";
-  const BusinessIcon = isCafe ? Coffee : Utensils;
+  const typeConfig =
+    BUSINESS_TYPE_CONFIG[business.business_type] || {
+      label: "Local Business",
+      description: "Local Business",
+      icon: Utensils,
+    };
+
+  const BusinessIcon = typeConfig.icon;
 
   const location = business.locations?.[0];
 
@@ -19,7 +73,7 @@ function BusinessProfileHeader({ business }) {
         <BusinessIcon size={64} className="text-text-secondary/40" />
 
         <span className="absolute bottom-4 left-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-text-dark">
-          {isCafe ? "Café" : "Restaurant"}
+          {typeConfig.label}
         </span>
       </div>
 
@@ -28,7 +82,7 @@ function BusinessProfileHeader({ business }) {
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-text-secondary">
             <BusinessIcon size={16} />
-            <span>{isCafe ? "Local Café" : "Local Restaurant"}</span>
+            <span>{typeConfig.description}</span>
             <span>•</span>
             <span>{business.price_range || "Price unavailable"}</span>
           </div>
