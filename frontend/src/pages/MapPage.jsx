@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
@@ -28,93 +28,102 @@ const BUSINESS_TYPE_LABELS = {
 };
 
 function MapPage() {
-  const [selectedBusiness, setSelectedBusiness] = useState(null);
+  const [searchParams] = useSearchParams();
+
+  const [selectedId, setSelectedId] = useState(() =>
+    searchParams.get("business"),
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
 
-  const [searchParams] = useSearchParams();
-  const businessId = searchParams.get("business");
-
-  const {
-    data,
-    isLoading,
-    isError,
-  } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["map-businesses"],
     queryFn: () => getBusinesses({ page_size: 100 }),
   });
 
-  const businesses = data?.results || [];
-
-  const mappedBusinesses = businesses.map((business) => {
-    const location = business.locations?.[0];
-
-    const hasCoordinates =
-      location?.latitude != null &&
-      location?.longitude != null &&
-      Number.isFinite(Number(location.latitude)) &&
-      Number.isFinite(Number(location.longitude));
-
-    return {
-      ...business,
-      type:
-        BUSINESS_TYPE_LABELS[business.business_type] ||
-        "Local Business",
-      position: hasCoordinates
-        ? [
-            Number(location.latitude),
-            Number(location.longitude),
-          ]
-        : null,
-    };
-  });
-
   useEffect(() => {
-    if (!businessId || mappedBusinesses.length === 0) return;
+    const header = document.querySelector("header");
+    if (!header) return undefined;
 
-    const business = mappedBusinesses.find(
-      (item) => String(item.id) === businessId
-    );
+    const update = () =>
+      document.documentElement.style.setProperty(
+        "--header-h",
+        `${header.offsetHeight}px`,
+      );
 
-    if (business) {
-      setSelectedBusiness(business);
-      setSearchQuery("");
-      setActiveCategory("All");
-    }
-  }, [businessId, data]);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
 
-  const filteredBusinesses = mappedBusinesses.filter((business) => {
-    const matchesSearch = business.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+    return () => observer.disconnect();
+  }, []);
 
-    const matchesCategory =
-      activeCategory === "All" ||
-      business.type === activeCategory;
+  const mappedBusinesses = useMemo(
+    () =>
+      (data?.results ?? []).map((business) => {
+        const location = business.locations?.[0];
 
-    return matchesSearch && matchesCategory;
-  });
+        const hasCoordinates =
+          location?.latitude != null &&
+          location?.longitude != null &&
+          Number.isFinite(Number(location.latitude)) &&
+          Number.isFinite(Number(location.longitude));
 
-  const mappedFilteredBusinesses = filteredBusinesses.filter(
-    (business) => business.position
+        return {
+          ...business,
+          type: BUSINESS_TYPE_LABELS[business.business_type] || "Local Business",
+          position: hasCoordinates
+            ? [Number(location.latitude), Number(location.longitude)]
+            : null,
+        };
+      }),
+    [data],
   );
+
+  const filteredBusinesses = useMemo(
+    () =>
+      mappedBusinesses.filter((business) => {
+        const matchesSearch = business.name
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase());
+
+        const matchesCategory =
+          activeCategory === "All" || business.type === activeCategory;
+
+        return matchesSearch && matchesCategory;
+      }),
+    [mappedBusinesses, searchQuery, activeCategory],
+  );
+
+  const mappedFilteredBusinesses = useMemo(
+    () => filteredBusinesses.filter((business) => business.position),
+    [filteredBusinesses],
+  );
+
+  const selectedBusiness =
+    filteredBusinesses.find((item) => String(item.id) === String(selectedId)) ??
+    null;
+
+  const handleSelect = (business) => setSelectedId(business?.id ?? null);
 
   const handleSearchChange = (event) => {
     setSearchQuery(event.target.value);
-    setSelectedBusiness(null);
+    setSelectedId(null);
   };
 
   const handleCategoryChange = (category) => {
     setActiveCategory(category);
-    setSelectedBusiness(null);
+    setSelectedId(null);
   };
+
+  const withoutPin = filteredBusinesses.length - mappedFilteredBusinesses.length;
 
   return (
     <main className="min-h-screen bg-background">
-      <div className="flex min-h-[calc(100vh-130px)] flex-col lg:h-[calc(100vh-130px)] lg:flex-row">
+      <div className="flex flex-col lg:h-[calc(100dvh-var(--header-h,9rem))] lg:flex-row">
 
-        {/* Sidebar */}
-        <aside className="w-full shrink-0 border-b border-border bg-surface lg:w-[360px] lg:border-b-0 lg:border-r lg:overflow-y-auto">
+        {/* Sidebar (below the map on phones, left of it on desktop) */}
+        <aside className="order-2 w-full shrink-0 border-t border-border bg-surface lg:order-1 lg:w-[360px] lg:overflow-y-auto lg:border-r lg:border-t-0">
 
           {/* Search and heading */}
           <div className="p-4 sm:p-6">
@@ -126,13 +135,13 @@ function MapPage() {
               Find local places around the city.
             </p>
 
-            {/* Search */}
             <div className="mt-5">
               <input
-                type="text"
+                type="search"
                 value={searchQuery}
                 onChange={handleSearchChange}
                 placeholder="Search local places..."
+                aria-label="Search local places"
                 className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-text-dark outline-none transition focus:border-accent"
               />
             </div>
@@ -150,6 +159,7 @@ function MapPage() {
                   key={category}
                   type="button"
                   onClick={() => handleCategoryChange(category)}
+                  aria-pressed={activeCategory === category}
                   className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition ${
                     activeCategory === category
                       ? "border-accent bg-accent text-white"
@@ -164,39 +174,56 @@ function MapPage() {
 
           {/* Business List */}
           <div className="px-4 pb-6 sm:px-6">
-            <h2 className="mb-4 text-sm font-semibold text-text-dark">
+            <h2 className="mb-1 text-sm font-semibold text-text-dark">
               Places to explore ({filteredBusinesses.length})
             </h2>
 
+            {withoutPin > 0 && !isLoading && (
+              <p className="mb-4 text-xs text-text-secondary">
+                {withoutPin} {withoutPin === 1 ? "place hasn’t" : "places haven’t"} added a map pin yet.
+              </p>
+            )}
+
             {isLoading ? (
-              <p className="text-sm text-text-secondary">
+              <p className="mt-3 text-sm text-text-secondary">
                 Loading businesses...
               </p>
             ) : isError ? (
-              <p className="text-sm text-red-500">
+              <p role="alert" className="mt-3 text-sm text-error">
                 Unable to load businesses. Please try again.
               </p>
             ) : (
-              <MapBusinessList
-                businesses={filteredBusinesses}
-                selectedBusiness={selectedBusiness}
-                onSelectBusiness={setSelectedBusiness}
-              />
+              <div className={withoutPin > 0 ? "" : "mt-3"}>
+                <MapBusinessList
+                  businesses={filteredBusinesses}
+                  selectedBusiness={selectedBusiness}
+                  onSelectBusiness={handleSelect}
+                />
+              </div>
             )}
           </div>
         </aside>
 
-        {/* Map */}
-        <section className="h-[55vh] min-h-[360px] w-full flex-1 lg:h-auto lg:min-h-0">
+        {/* Map. "isolate" stops Leaflet's layers from covering the navbar. */}
+        <section className="relative isolate order-1 h-[60vh] min-h-[360px] w-full flex-1 lg:order-2 lg:h-auto lg:min-h-0">
           <MapView
             businesses={mappedFilteredBusinesses}
-            selectedBusiness={
-              selectedBusiness?.position
-                ? selectedBusiness
-                : null
-            }
-            onSelectBusiness={setSelectedBusiness}
+            selectedBusiness={selectedBusiness?.position ? selectedBusiness : null}
+            onSelectBusiness={handleSelect}
           />
+
+          {!isLoading && !isError && mappedFilteredBusinesses.length === 0 && (
+            <div className="pointer-events-none absolute inset-x-4 top-4 z-[1000] mx-auto max-w-sm rounded-xl border border-border bg-surface/95 px-4 py-3 text-center shadow-lg">
+              <p className="text-sm font-medium text-text-dark">
+                No places to show on the map
+              </p>
+              <p className="mt-1 text-xs text-text-secondary">
+                {filteredBusinesses.length > 0
+                  ? "These places haven’t added a map pin yet."
+                  : "Try another category or search term."}
+              </p>
+            </div>
+          )}
         </section>
 
       </div>
