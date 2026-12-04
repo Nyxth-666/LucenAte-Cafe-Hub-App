@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.utils.text import slugify
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from uuid import uuid4
 
 from django.db import transaction
@@ -72,6 +73,12 @@ class BusinessOwnerRegistrationSerializer(serializers.ModelSerializer):
 
         return user
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        business = instance.businesses.order_by("-id").first()
+        data["business_id"] = business.id if business else None
+        return data
+
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
@@ -114,3 +121,57 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         )
 
         return user
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Public-to-self representation of the logged-in user."""
+
+    is_admin = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "role",
+            "is_admin",
+        ]
+        read_only_fields = ["id", "email", "role", "is_admin"]
+
+    def get_is_admin(self, obj):
+        return bool(obj.is_staff or obj.role == User.Role.ADMIN)
+
+
+class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """
+    Log in with an email address instead of the auto-generated username.
+
+    Request body:  {"email": "...", "password": "..."}
+    (A username is also accepted in the "email" field so superusers
+    created with `createsuperuser` can still sign in.)
+
+    Response: {"access": "...", "refresh": "...", "user": {...}}
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"] = serializers.CharField(write_only=True)
+        self.fields[self.username_field].required = False
+
+    def validate(self, attrs):
+        identifier = (attrs.get("email") or "").strip()
+
+        user = (
+            User.objects.filter(email__iexact=identifier).first()
+            or User.objects.filter(username__iexact=identifier).first()
+        )
+
+        attrs[self.username_field] = (
+            user.get_username() if user else identifier
+        )
+
+        data = super().validate(attrs)
+        data["user"] = UserSerializer(self.user).data
+        return data
