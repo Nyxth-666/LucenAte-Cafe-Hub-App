@@ -1,4 +1,5 @@
 from rest_framework import generics
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 
 from apps.businesses.models import Business
@@ -9,10 +10,19 @@ from .serializers import (
 
 from django.db.models import Count
 
+class DiscoveryPagination(PageNumberPagination):
+    """Lets the frontend ask for ?page_size=N (e.g. 3 for the home preview,
+    100 for the map). Without this, DRF ignores page_size."""
+
+    page_size = 12
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
 
 class BusinessDiscoveryView(generics.ListAPIView):
     serializer_class = BusinessDiscoverySerializer
     permission_classes = [AllowAny]
+    pagination_class = DiscoveryPagination
 
     def get_queryset(self):
         queryset = (

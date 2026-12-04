@@ -4,9 +4,33 @@ from .views import (
     PendingBusinessApplicationsView,
     ApproveBusinessApplicationView,
     RejectBusinessApplicationView,
+    BusinessFeatureListView,
+    MyBusinessListView,
+    MyBusinessDetailView,
+    ResubmitBusinessApplicationView,
 )
 
 urlpatterns = [
+    path(
+        "features/",
+        BusinessFeatureListView.as_view(),
+        name="business-features",
+    ),
+    path(
+        "mine/",
+        MyBusinessListView.as_view(),
+        name="my-businesses",
+    ),
+    path(
+        "mine/<int:pk>/",
+        MyBusinessDetailView.as_view(),
+        name="my-business-detail",
+    ),
+    path(
+        "<int:business_id>/resubmit/",
+        ResubmitBusinessApplicationView.as_view(),
+        name="resubmit-business-application",
+    ),
     path(
         "<int:business_id>/documents/upload/",
         BusinessDocumentUploadView.as_view(),

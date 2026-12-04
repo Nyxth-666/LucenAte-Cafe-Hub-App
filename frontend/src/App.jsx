@@ -9,6 +9,19 @@ import SurprisePage from "./pages/SurprisePage";
 
 import BusinessProfilePage from "./pages/BusinessProfilePage";
 
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import BusinessRegisterPage from "./pages/BusinessRegisterPage";
+
+import ProtectedRoute from "./components/routes/ProtectedRoute";
+import GuestRoute from "./components/routes/GuestRoute";
+
+import DashboardLayout from "./pages/dashboard/DashboardLayout";
+import OverviewTab from "./pages/dashboard/OverviewTab";
+import BusinessInfoTab from "./pages/dashboard/BusinessInfoTab";
+import MenuTab from "./pages/dashboard/MenuTab";
+import ReviewsTab from "./pages/dashboard/ReviewsTab";
+
 function App() {
   return (
     <Routes>
@@ -21,6 +34,22 @@ function App() {
           path="/businesses/:id"
           element={<BusinessProfilePage />}
         />
+      </Route>
+
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      <Route path="/register/business" element={<BusinessRegisterPage />} />
+
+      <Route element={<ProtectedRoute roles={["BUSINESS_OWNER"]} />}>
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<OverviewTab />} />
+          <Route path="business" element={<BusinessInfoTab />} />
+          <Route path="menu" element={<MenuTab />} />
+          <Route path="reviews" element={<ReviewsTab />} />
+        </Route>
       </Route>
     </Routes>
   );

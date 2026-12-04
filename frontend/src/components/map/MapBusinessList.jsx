@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
+
 const BUSINESS_TYPE_ICONS = {
   "Coffee Shop": "☕",
   Café: "☕",
@@ -13,6 +16,16 @@ function MapBusinessList({
   selectedBusiness,
   onSelectBusiness,
 }) {
+
+  useEffect(() => {
+    if (!selectedBusiness) return;
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+
+    document
+      .getElementById(`map-item-${selectedBusiness.id}`)
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selectedBusiness]);
+
   if (businesses.length === 0) {
     return (
       <div className="rounded-xl border border-border bg-background px-4 py-8 text-center">
@@ -28,34 +41,58 @@ function MapBusinessList({
 
   return (
     <div className="flex flex-col gap-3">
-      {businesses.map((business) => (
-        <button
-          key={business.id}
-          type="button"
-          onClick={() => onSelectBusiness(business)}
-          className={`w-full rounded-xl border p-4 text-left transition ${
-            selectedBusiness?.id === business.id
-              ? "border-accent bg-background"
-              : "border-border bg-surface hover:bg-background"
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="font-semibold text-text-dark">
-                {business.name}
-              </h3>
+      {businesses.map((business) => {
+        const selected = selectedBusiness?.id === business.id;
+        const location = business.locations?.[0];
 
-              <p className="mt-1 text-sm text-text-secondary">
-                {business.type}
-              </p>
+        return (
+          <div
+            key={business.id}
+            id={`map-item-${business.id}`}
+            className={`rounded-xl border transition ${
+              selected
+                ? "border-accent bg-background"
+                : "border-border bg-surface hover:bg-background"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onSelectBusiness(business)}
+              aria-pressed={selected}
+              className="w-full p-4 pb-2 text-left"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-text-dark">
+                    {business.name}
+                  </h3>
+
+                  <p className="mt-1 text-sm text-text-secondary">
+                    {business.type} · {business.price_range}
+                    {location && ` · ${location.barangay}`}
+                  </p>
+                </div>
+
+                <span className="rounded-full bg-background px-2 py-1 text-xs text-accent">
+                  {BUSINESS_TYPE_ICONS[business.type] || "📍"}
+                </span>
+              </div>
+            </button>
+
+            <div className="flex items-center justify-between px-4 pb-3 text-xs">
+              <span className="text-text-secondary">
+                {business.position ? "" : "No map pin yet"}
+              </span>
+              <Link
+                to={`/businesses/${business.id}`}
+                className="font-semibold text-accent hover:underline"
+              >
+                View details
+              </Link>
             </div>
-
-            <span className="rounded-full bg-background px-2 py-1 text-xs text-accent">
-              {BUSINESS_TYPE_ICONS[business.type] || "📍"}
-            </span>
           </div>
-        </button>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics
@@ -11,12 +12,19 @@ from .serializers import MenuItemSerializer
 class BusinessMenuListCreateView(generics.ListCreateAPIView):
     serializer_class = MenuItemSerializer
     permission_classes = [IsAuthenticatedOrReadOnly]
+    pagination_class = None
 
     def get_queryset(self):
-        return MenuItem.objects.filter(
-            business_id=self.kwargs["business_id"],
-            business__status=Business.Status.APPROVED,
-        ).select_related("business")
+        user = self.request.user
+        visible = Q(business__status=Business.Status.APPROVED)
+        if user.is_authenticated:
+            visible |= Q(business__owner=user)
+
+        return (
+            MenuItem.objects.filter(business_id=self.kwargs["business_id"])
+            .filter(visible)
+            .select_related("business")
+        )
 
     def perform_create(self, serializer):
         business = get_object_or_404(
