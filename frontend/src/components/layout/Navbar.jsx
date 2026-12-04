@@ -2,9 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import logoImage from "../../assets/logo.png";
+import { useAuth } from "../../context/useAuth";
+import UserMenu from "./UserMenu";
 
 function Navbar({ onSearch }) {
   const [searchInput, setSearchInput] = useState("");
+  const { user, loading } = useAuth();
 
   function handleSearch(event) {
     event.preventDefault();
@@ -22,27 +25,33 @@ function Navbar({ onSearch }) {
         <div className="flex h-14 items-center justify-between">
           <Link
             to="/"
-            className="flex items-center gap-3 font-serif text-2xl font-bold tracking-tight text-text-dark"
+            className="flex items-center gap-3 font-display text-2xl font-bold tracking-tight text-text-dark"
           >
             <img src={logoImage} alt="logo" className="h-16 w-16 object-contain" />
             LucenAte
           </Link>
 
-          <div className="flex items-center gap-3">
-            <Link
-              to="/login"
-              className="rounded-lg border border-primary-dark px-5 py-2 text-sm font-medium text-primary-dark transition hover:bg-primary-dark hover:text-white"
-            >
-              Login
-            </Link>
+          {user ? (
+            <UserMenu />
+          ) : (
+            !loading && (
+              <div className="flex items-center gap-3">
+                <Link
+                  to="/login"
+                  className="rounded-lg border border-primary-dark px-5 py-2 text-sm font-medium text-primary-dark transition hover:bg-primary-dark hover:text-white"
+                >
+                  Login
+                </Link>
 
-            <Link
-              to="/register/business"
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-dark"
-            >
-              Register a Business
-            </Link>
-          </div>
+                <Link
+                  to="/register/business"
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-dark"
+                >
+                  Register a Business
+                </Link>
+              </div>
+            )
+          )}
         </div>
 
         <div className="flex min-h-12 items-center justify-between gap-4 pb-3 sm:pb-0">
