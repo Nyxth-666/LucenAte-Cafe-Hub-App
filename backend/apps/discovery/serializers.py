@@ -35,69 +35,9 @@ class BusinessOperatingHoursDiscoverySerializer(serializers.ModelSerializer):
 
 
 class BusinessDiscoverySerializer(serializers.ModelSerializer):
-    locations = BusinessLocationDiscoverySerializer(
-        many=True,
-        read_only=True,
-    )
-
-    features = serializers.SlugRelatedField(
-        many=True,
-        read_only=True,
-        slug_field="name",
-    )
-
-    class Meta:
-        model = Business
-        fields = [
-            "id",
-            "name",
-            "business_type",
-            "price_range",
-            "phone_number",
-            "email",
-            "description",
-            "features",
-            "locations",
-            "created_at",
-        ]
-
-
-class BusinessDetailSerializer(serializers.ModelSerializer):
-    locations = BusinessLocationDiscoverySerializer(
-        many=True,
-        read_only=True,
-    )
-
-    features = serializers.SlugRelatedField(
-        many=True,
-        read_only=True,
-        slug_field="name",
-    )
-
-    operating_hours = BusinessOperatingHoursDiscoverySerializer(
-        many=True,
-        read_only=True,
-    )
-
-    class Meta:
-        model = Business
-        fields = [
-            "id",
-            "name",
-            "business_type",
-            "price_range",
-            "phone_number",
-            "email",
-            "description",
-            "features",
-            "locations",
-            "operating_hours",
-            "created_at",
-        ]
-
-
-class BusinessDiscoverySerializer(serializers.ModelSerializer):
+    # Both are annotated in the views.
     review_count = serializers.IntegerField(read_only=True)
+    average_rating = serializers.FloatField(read_only=True)
 
     locations = BusinessLocationDiscoverySerializer(
         many=True,
@@ -124,4 +64,17 @@ class BusinessDiscoverySerializer(serializers.ModelSerializer):
             "locations",
             "created_at",
             "review_count",
+            "average_rating",
+        ]
+
+
+class BusinessDetailSerializer(BusinessDiscoverySerializer):
+    operating_hours = BusinessOperatingHoursDiscoverySerializer(
+        many=True,
+        read_only=True,
+    )
+
+    class Meta(BusinessDiscoverySerializer.Meta):
+        fields = BusinessDiscoverySerializer.Meta.fields + [
+            "operating_hours",
         ]

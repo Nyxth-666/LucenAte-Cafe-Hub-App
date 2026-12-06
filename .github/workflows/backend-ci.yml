@@ -59,5 +59,8 @@ jobs:
       - name: Django system checks
         run: python manage.py check
 
+      - name: Check that no migration is missing
+        run: python manage.py makemigrations --check --dry-run
+
       - name: Run tests
         run: python manage.py test

@@ -1,4 +1,7 @@
 from django.contrib import admin
+from django.utils import timezone
+
+from . import services
 from .models import (
     Business,
     BusinessDocument,
@@ -33,6 +36,25 @@ class BusinessAdmin(admin.ModelAdmin):
         "price_range",
         "status",
     )
+
+    readonly_fields = ("reviewed_at",)
+
+    def save_model(self, request, obj, form, change):
+        """Changing the status here behaves like the admin API: the owner
+        gets a notification and the review date is recorded."""
+        status_changed = change and "status" in form.changed_data
+
+        if status_changed:
+            obj.reviewed_at = (
+                None
+                if obj.status == Business.Status.PENDING
+                else timezone.now()
+            )
+
+        super().save_model(request, obj, form, change)
+
+        if status_changed:
+            services.announce_status(obj)
 
     @admin.display(description="Features")
     def display_features(self, obj):

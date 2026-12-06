@@ -25,14 +25,14 @@ class BusinessLocationSerializer(serializers.ModelSerializer):
                 "Latitude and longitude must both be provided."
             )
 
-        if latitude is not None and not -90 <= latitude <= 90:
+        if latitude is not None and not 13.7 <= latitude <= 14.2:
             raise serializers.ValidationError(
-                "Latitude must be between -90 and 90."
+                "The map pin must be inside Lucena City."
             )
 
-        if longitude is not None and not -180 <= longitude <= 180:
+        if longitude is not None and not 121.4 <= longitude <= 121.9:
             raise serializers.ValidationError(
-                "Longitude must be between -180 and 180."
+                "The map pin must be inside Lucena City."
             )
 
         return attrs

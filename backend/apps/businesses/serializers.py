@@ -1,12 +1,33 @@
+import re
+
 from django.db import transaction
 from rest_framework import serializers
+
+from apps.locations.models import BusinessLocation
+from apps.locations.serializers import BusinessLocationSerializer
+
 from .models import (
     Business,
+    BusinessDocument,
     BusinessFeature,
     BusinessOperatingHours,
-    BusinessDocument,
 )
-from apps.locations.serializers import BusinessLocationSerializer
+
+
+def validate_phone(value):
+    value = value.strip()
+    digits = re.sub(r"\D", "", value)
+
+    if not re.fullmatch(r"[\d\s()+-]+", value) or not 7 <= len(digits) <= 13:
+        raise serializers.ValidationError("Enter a valid contact number.")
+
+    return value
+
+
+class BusinessFeatureSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BusinessFeature
+        fields = ["id", "name"]
 
 
 class BusinessOperatingHoursSerializer(serializers.ModelSerializer):
@@ -39,7 +60,19 @@ class BusinessOperatingHoursSerializer(serializers.ModelSerializer):
         return attrs
 
 
+def _check_unique_days(value):
+    days = [item["day"] for item in value]
+
+    if len(days) != len(set(days)):
+        raise serializers.ValidationError(
+            "Each day can only have one operating-hours entry."
+        )
+
+    return value
+
+
 class BusinessSerializer(serializers.ModelSerializer):
+    """Used inside owner registration (nested)."""
 
     features = serializers.PrimaryKeyRelatedField(
         many=True,
@@ -73,15 +106,11 @@ class BusinessSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
+    def validate_phone_number(self, value):
+        return validate_phone(value)
+
     def validate_operating_hours(self, value):
-        days = [item["day"] for item in value]
-
-        if len(days) != len(set(days)):
-            raise serializers.ValidationError(
-                "Each day can only have one operating-hours entry."
-            )
-
-        return value
+        return _check_unique_days(value)
 
     def create(self, validated_data):
         operating_hours_data = validated_data.pop("operating_hours", [])
@@ -114,91 +143,13 @@ class BusinessDocumentSerializer(serializers.ModelSerializer):
             "id",
             "uploaded_at",
         ]
+        # Documents are private: never hand out a file URL.
+        extra_kwargs = {"document": {"write_only": True}}
 
 
 class BusinessDocumentReviewSerializer(serializers.ModelSerializer):
-    filename = serializers.SerializerMethodField()
+    """A document as listed to owners/admins: name only, no file URL."""
 
-    class Meta:
-        model = BusinessDocument
-        fields = [
-            "id",
-            "filename",
-            "uploaded_at",
-        ]
-
-    def get_filename(self, obj):
-        return obj.document.name.split("/")[-1]
-
-
-class BusinessReviewSerializer(serializers.ModelSerializer):
-    owner_name = serializers.SerializerMethodField()
-    owner_email = serializers.EmailField(
-        source="owner.email",
-        read_only=True,
-    )
-
-    features = serializers.StringRelatedField(many=True)
-
-    locations = BusinessLocationSerializer(many=True, read_only=True)
-
-    operating_hours = BusinessOperatingHoursSerializer(
-        many=True,
-        read_only=True,
-    )
-
-    documents = BusinessDocumentReviewSerializer(
-        many=True,
-        read_only=True,
-    )
-
-    class Meta:
-        model = Business
-        fields = [
-            "id",
-            "name",
-            "business_type",
-            "price_range",
-            "phone_number",
-            "email",
-            "description",
-            "status",
-            "owner_name",
-            "owner_email",
-            "features",
-            "locations",
-            "operating_hours",
-            "documents",
-            "created_at",
-        ]
-
-    def get_owner_name(self, obj):
-        return obj.owner.get_full_name() or obj.owner.username
-
-
-class BusinessOwnerReviewSerializer(serializers.Serializer):
-    first_name = serializers.CharField()
-    last_name = serializers.CharField()
-    email = serializers.EmailField()
-
-
-class BusinessLocationReviewSerializer(serializers.ModelSerializer):
-    class Meta:
-        from apps.locations.models import BusinessLocation
-
-        model = BusinessLocation
-        fields = [
-            "id",
-            "street_address",
-            "barangay",
-            "city",
-            "province",
-            "latitude",
-            "longitude",
-        ]
-
-
-class BusinessDocumentReviewSerializer(serializers.ModelSerializer):
     document_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -214,8 +165,9 @@ class BusinessDocumentReviewSerializer(serializers.ModelSerializer):
 
 
 class BusinessApplicationReviewSerializer(serializers.ModelSerializer):
-    owner = BusinessOwnerReviewSerializer(read_only=True)
-    locations = BusinessLocationReviewSerializer(many=True, read_only=True)
+    """What an admin sees when reviewing a business."""
+
+    locations = BusinessLocationSerializer(many=True, read_only=True)
     operating_hours = BusinessOperatingHoursSerializer(
         many=True,
         read_only=True,
@@ -241,6 +193,8 @@ class BusinessApplicationReviewSerializer(serializers.ModelSerializer):
             "operating_hours",
             "documents",
             "status",
+            "status_reason",
+            "reviewed_at",
             "created_at",
             "updated_at",
         ]
@@ -255,22 +209,18 @@ class BusinessApplicationReviewSerializer(serializers.ModelSerializer):
             "email": instance.owner.email,
         }
 
-        data["features"] = list(instance.features.values_list("name", flat=True))
+        data["features"] = list(
+            instance.features.values_list("name", flat=True)
+        )
 
         return data
-
-
-class BusinessFeatureSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BusinessFeature
-        fields = ["id", "name"]
 
 
 class OwnerBusinessSerializer(serializers.ModelSerializer):
     """
     What a business owner sees and can edit about their own business.
 
-    Read:  locations (list), operating_hours, documents, stats.
+    Read:  locations, operating_hours, documents, stats, review decision.
     Write (PATCH): name, type, price, phone, email, description,
                    features (ids), operating_hours, location (object).
     """
@@ -291,10 +241,12 @@ class OwnerBusinessSerializer(serializers.ModelSerializer):
 
     documents = BusinessDocumentReviewSerializer(many=True, read_only=True)
 
-    # Annotated in the view
+    # Annotated in the view (see owner_businesses)
     review_count = serializers.IntegerField(read_only=True)
     average_rating = serializers.FloatField(read_only=True)
     menu_item_count = serializers.IntegerField(read_only=True)
+    favorite_count = serializers.IntegerField(read_only=True)
+    visit_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Business
@@ -307,6 +259,8 @@ class OwnerBusinessSerializer(serializers.ModelSerializer):
             "email",
             "description",
             "status",
+            "status_reason",
+            "reviewed_at",
             "features",
             "operating_hours",
             "locations",
@@ -315,25 +269,28 @@ class OwnerBusinessSerializer(serializers.ModelSerializer):
             "review_count",
             "average_rating",
             "menu_item_count",
+            "favorite_count",
+            "visit_count",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "status", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "status",
+            "status_reason",
+            "reviewed_at",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate_phone_number(self, value):
+        return validate_phone(value)
 
     def validate_operating_hours(self, value):
-        days = [item["day"] for item in value]
-
-        if len(days) != len(set(days)):
-            raise serializers.ValidationError(
-                "Each day can only have one operating-hours entry."
-            )
-
-        return value
+        return _check_unique_days(value)
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        from apps.locations.models import BusinessLocation
-
         hours = validated_data.pop("operating_hours", None)
         features = validated_data.pop("features", None)
         location = validated_data.pop("location", None)

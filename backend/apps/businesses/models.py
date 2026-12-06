@@ -60,6 +60,10 @@ class Business(models.Model):
         default=Status.PENDING,
     )
 
+    status_reason = models.TextField(blank=True, default="")
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
     features = models.ManyToManyField(
         BusinessFeature,
         blank=True,

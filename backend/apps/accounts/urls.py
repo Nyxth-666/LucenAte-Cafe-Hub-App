@@ -3,7 +3,9 @@ from django.urls import path
 from .views import (
     UserRegistrationView,
     BusinessOwnerRegistrationView,
+    ChangePasswordView,
     EmailTokenObtainPairView,
+    LogoutView,
     MeView,
 )
 
@@ -22,5 +24,7 @@ urlpatterns = [
     ),
     path("token/", EmailTokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("me/", MeView.as_view(), name="me"),
+    path("logout/", LogoutView.as_view(), name="logout"),
+    path("change-password/", ChangePasswordView.as_view(), name="change-password"),
     path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
 ]
