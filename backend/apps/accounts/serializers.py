@@ -31,6 +31,11 @@ class BusinessOwnerRegistrationSerializer(serializers.ModelSerializer):
             "business",
             "location",
         ]
+        extra_kwargs = {
+            "email": {"required": True, "allow_blank": False},
+            "first_name": {"required": True, "allow_blank": False},
+            "last_name": {"required": True, "allow_blank": False},
+        }
 
     def validate_email(self, value):
         email = value.strip().lower()
@@ -74,6 +79,7 @@ class BusinessOwnerRegistrationSerializer(serializers.ModelSerializer):
         return user
 
     def to_representation(self, instance):
+       
         data = super().to_representation(instance)
         business = instance.businesses.order_by("-id").first()
         data["business_id"] = business.id if business else None
@@ -94,6 +100,11 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             "email",
             "password",
         ]
+        extra_kwargs = {
+            "email": {"required": True, "allow_blank": False},
+            "first_name": {"required": True, "allow_blank": False},
+            "last_name": {"required": True, "allow_blank": False},
+        }
 
     def validate_email(self, value):
         email = value.strip().lower()
