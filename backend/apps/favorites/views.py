@@ -13,10 +13,22 @@ class FavoriteListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Favorite.objects.filter(
-            user=self.request.user,
-            business__status=Business.Status.APPROVED,
-        ).select_related("business")
+        # Hide places that have since been suspended/removed.
+        queryset = (
+            Favorite.objects.filter(
+                user=self.request.user,
+                business__status=Business.Status.APPROVED,
+            )
+            .select_related("business")
+            .prefetch_related("business__locations", "business__images")
+        )
+
+        # ?business=ID tells the business page whether it's already saved.
+        business_id = self.request.query_params.get("business")
+        if business_id and business_id.isdigit():
+            queryset = queryset.filter(business_id=business_id)
+
+        return queryset
 
     def perform_create(self, serializer):
         try:

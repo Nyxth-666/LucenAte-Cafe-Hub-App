@@ -79,7 +79,8 @@ class BusinessOwnerRegistrationSerializer(serializers.ModelSerializer):
         return user
 
     def to_representation(self, instance):
-       
+        # The frontend needs the new business id to upload the
+        # verification document right after registration.
         data = super().to_representation(instance)
         business = instance.businesses.order_by("-id").first()
         data["business_id"] = business.id if business else None
@@ -148,8 +149,9 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "role",
             "is_admin",
+            "date_joined",
         ]
-        read_only_fields = ["id", "email", "role", "is_admin"]
+        read_only_fields = ["id", "email", "role", "is_admin", "date_joined"]
 
     def get_is_admin(self, obj):
         return bool(obj.is_staff or obj.role == User.Role.ADMIN)
@@ -179,6 +181,8 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
             or User.objects.filter(username__iexact=identifier).first()
         )
 
+        # Unknown identifier -> pass it through so authentication fails
+        # with the standard "No active account found" error.
         attrs[self.username_field] = (
             user.get_username() if user else identifier
         )

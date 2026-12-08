@@ -69,6 +69,7 @@ class BusinessDiscoveryView(generics.ListAPIView):
         queryset = public_businesses().prefetch_related(
             "features",
             "locations",
+            "images",
         )
 
         params = self.request.query_params
@@ -102,6 +103,7 @@ class BusinessDiscoveryView(generics.ListAPIView):
                 price_range__in=split_values(price_range)
             )
 
+        # One filter() per feature, so a place needs every feature asked for.
         for feature in split_values(params.get("features", "")):
             queryset = queryset.filter(features__name__iexact=feature)
 
@@ -112,12 +114,12 @@ class BusinessDiscoveryView(generics.ListAPIView):
                     average_rating__gte=float(min_rating)
                 )
             except ValueError:
-                pass
+                pass  # ignore a malformed value instead of erroring
 
         if params.get("open_now") == "true":
             now = timezone.localtime()
             queryset = queryset.filter(
-                operating_hours__day=now.weekday(),
+                operating_hours__day=now.weekday(),  # Monday = 0, like the DB
                 operating_hours__is_closed=False,
                 operating_hours__opening__lte=now.time(),
                 operating_hours__closing__gte=now.time(),
@@ -153,4 +155,5 @@ class BusinessDetailView(generics.RetrieveAPIView):
             "features",
             "locations",
             "operating_hours",
+            "images",
         )
