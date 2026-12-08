@@ -5,6 +5,11 @@ export const loginRequest = async (email, password) => {
   return response.data;
 };
 
+export const logoutRequest = async (email, password) => {
+  const response = await api.post("accounts/token/", { email, password });
+  return response.data;
+};
+
 export const registerUser = async (payload) => {
   const response = await api.post("accounts/register/", payload);
   return response.data;

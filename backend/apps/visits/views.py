@@ -18,9 +18,20 @@ class VisitListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Visit.objects.filter(user=self.request.user).select_related("business")
+        queryset = (
+            Visit.objects.filter(user=self.request.user)
+            .select_related("business")
+            .prefetch_related("business__locations", "business__images")
+        )
+
+        business_id = self.request.query_params.get("business")
+        if business_id and business_id.isdigit():
+            queryset = queryset.filter(business_id=business_id)
+
+        return queryset
 
 
+# One check-in per place per this long, so check-ins can't be spammed.
 CHECK_IN_COOLDOWN = timedelta(hours=12)
 
 

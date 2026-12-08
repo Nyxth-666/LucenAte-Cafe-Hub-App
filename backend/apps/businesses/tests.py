@@ -323,9 +323,23 @@ class AdminWorkflowTests(APITestCase):
         self.assertEqual(self.post("reinstate").status_code, 400)
 
         self.post("approve")
-        # approved -> approve / reject make no sense
+        # approved -> approve / reject / reinstate make no sense
         self.assertEqual(self.post("approve").status_code, 400)
         self.assertEqual(self.post("reject", {"reason": "Too late."}).status_code, 400)
+        self.assertEqual(self.post("reinstate").status_code, 400)
+
+        # suspended -> approve / reject / suspend make no sense (only reinstate)
+        self.assertEqual(self.post("suspend", {"reason": "Reported closed."}).status_code, 200)
+        self.assertEqual(self.post("approve").status_code, 400)
+        self.assertEqual(self.post("reject", {"reason": "Too late."}).status_code, 400)
+        self.assertEqual(self.post("suspend", {"reason": "Again."}).status_code, 400)
+
+    def test_wrong_state_actions_change_nothing(self):
+        self.post("reinstate")  # pending business: must be refused
+
+        self.pending.refresh_from_db()
+        self.assertEqual(self.pending.status, Status.PENDING)
+        self.assertEqual(Notification.objects.count(), 0)
 
     def test_unknown_business_returns_404(self):
         self.client.force_authenticate(self.admin)

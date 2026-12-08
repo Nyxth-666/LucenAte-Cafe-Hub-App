@@ -1,7 +1,11 @@
 from django.urls import path
 
 from .views import (
+    AdminBusinessDetailView,
     AdminBusinessListView,
+    BusinessImageCreateView,
+    BusinessImageDetailView,
+    ImageUploadSignatureView,
     AdminStatsView,
     ApproveBusinessApplicationView,
     BusinessDocumentDownloadView,
@@ -29,6 +33,21 @@ urlpatterns = [
         name="business-document-upload",
     ),
     path(
+        "<int:business_id>/images/signature/",
+        ImageUploadSignatureView.as_view(),
+        name="business-image-signature",
+    ),
+    path(
+        "<int:business_id>/images/",
+        BusinessImageCreateView.as_view(),
+        name="business-image-create",
+    ),
+    path(
+        "images/<int:image_id>/",
+        BusinessImageDetailView.as_view(),
+        name="business-image-detail",
+    ),
+    path(
         "documents/<int:document_id>/download/",
         BusinessDocumentDownloadView.as_view(),
         name="business-document-download",
@@ -41,6 +60,11 @@ urlpatterns = [
 
     # Admin
     path("admin/businesses/", AdminBusinessListView.as_view(), name="admin-businesses"),
+    path(
+        "admin/businesses/<int:business_id>/",
+        AdminBusinessDetailView.as_view(),
+        name="admin-business-detail",
+    ),
     path("admin/stats/", AdminStatsView.as_view(), name="admin-stats"),
     path(
         "applications/pending/",

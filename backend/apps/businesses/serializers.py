@@ -10,6 +10,7 @@ from .models import (
     Business,
     BusinessDocument,
     BusinessFeature,
+    BusinessImage,
     BusinessOperatingHours,
 )
 
@@ -164,6 +165,16 @@ class BusinessDocumentReviewSerializer(serializers.ModelSerializer):
         return obj.document.name.split("/")[-1]
 
 
+class BusinessImageSerializer(serializers.ModelSerializer):
+    """url + public_id are sent by the browser after it uploaded to Cloudinary
+    (the view checks they really belong to this business)."""
+
+    class Meta:
+        model = BusinessImage
+        fields = ["id", "url", "public_id", "is_cover", "created_at"]
+        read_only_fields = ["id", "is_cover", "created_at"]
+
+
 class BusinessApplicationReviewSerializer(serializers.ModelSerializer):
     """What an admin sees when reviewing a business."""
 
@@ -176,6 +187,7 @@ class BusinessApplicationReviewSerializer(serializers.ModelSerializer):
         many=True,
         read_only=True,
     )
+    images = BusinessImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Business
@@ -192,6 +204,7 @@ class BusinessApplicationReviewSerializer(serializers.ModelSerializer):
             "locations",
             "operating_hours",
             "documents",
+            "images",
             "status",
             "status_reason",
             "reviewed_at",
@@ -240,6 +253,7 @@ class OwnerBusinessSerializer(serializers.ModelSerializer):
     location = BusinessLocationSerializer(write_only=True, required=False)
 
     documents = BusinessDocumentReviewSerializer(many=True, read_only=True)
+    images = BusinessImageSerializer(many=True, read_only=True)
 
     # Annotated in the view (see owner_businesses)
     review_count = serializers.IntegerField(read_only=True)
@@ -266,6 +280,7 @@ class OwnerBusinessSerializer(serializers.ModelSerializer):
             "locations",
             "location",
             "documents",
+            "images",
             "review_count",
             "average_rating",
             "menu_item_count",

@@ -6,6 +6,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, serializers, status
+from rest_framework.exceptions import APIException
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -16,17 +17,25 @@ from apps.favorites.models import Favorite
 from apps.reviews.models import Review
 from apps.visits.models import Visit
 
+from . import cloud_images
 from .annotations import average_rating
-from .models import Business, BusinessDocument, BusinessFeature
+from .models import (
+    Business,
+    BusinessDocument,
+    BusinessFeature,
+    BusinessImage,
+)
 from .serializers import (
     BusinessApplicationReviewSerializer,
     BusinessDocumentSerializer,
     BusinessFeatureSerializer,
+    BusinessImageSerializer,
     OwnerBusinessSerializer,
 )
 from .services import InvalidTransition, transition
 
 MAX_DOCUMENTS_PER_BUSINESS = 5
+MAX_IMAGES_PER_BUSINESS = 8
 
 
 # ---------------------------------------------------------------------------
@@ -117,8 +126,20 @@ def admin_business_queryset():
             "locations",
             "operating_hours",
             "documents",
+            "images",
         )
     )
+
+
+class AdminBusinessDetailView(generics.RetrieveAPIView):
+    """One business, any status, with owner, documents and photos."""
+
+    serializer_class = BusinessApplicationReviewSerializer
+    permission_classes = [IsAdministrator]
+    lookup_url_kwarg = "business_id"
+
+    def get_queryset(self):
+        return admin_business_queryset()
 
 
 class PendingBusinessApplicationsView(generics.ListAPIView):
@@ -209,11 +230,25 @@ class _StatusActionView(APIView):
     """Base for the four admin buttons. Rules live in services.transition."""
 
     permission_classes = [IsAdministrator]
-    serializer_class = StatusReasonSerializer
+    serializer_class = StatusReasonSerializer  # only used when needs_reason
+
+    # Each button only works from ONE status. (The transition table alone
+    # isn't enough: it lets "reinstate" approve a pending business.)
+    required_status = None
+    wrong_status_message = ""
+
+    target_status = None
+    needs_reason = False
     success_message = ""
 
     def post(self, request, business_id):
         business = get_object_or_404(Business, id=business_id)
+
+        if business.status != self.required_status:
+            return Response(
+                {"detail": self.wrong_status_message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         reason = ""
         if self.needs_reason:
@@ -240,28 +275,38 @@ class _StatusActionView(APIView):
 
 
 class ApproveBusinessApplicationView(_StatusActionView):
+    required_status = Business.Status.PENDING.value
+    wrong_status_message = "Only pending applications can be approved."
     target_status = Business.Status.APPROVED.value
     success_message = "Business application approved successfully."
 
 
 class RejectBusinessApplicationView(_StatusActionView):
+    required_status = Business.Status.PENDING.value
+    wrong_status_message = "Only pending applications can be rejected."
     target_status = Business.Status.REJECTED.value
     needs_reason = True  # the owner is told why
     success_message = "Business application rejected successfully."
 
 
 class SuspendBusinessView(_StatusActionView):
+    required_status = Business.Status.APPROVED.value
+    wrong_status_message = "Only live (approved) businesses can be suspended."
     target_status = Business.Status.SUSPENDED.value
     needs_reason = True
     success_message = "Business suspended."
 
 
 class ReinstateBusinessView(_StatusActionView):
+    required_status = Business.Status.SUSPENDED.value
+    wrong_status_message = "Only suspended businesses can be reinstated."
     target_status = Business.Status.APPROVED.value
     success_message = "Business reinstated."
 
 
-
+# ---------------------------------------------------------------------------
+# Business owner: my businesses
+# ---------------------------------------------------------------------------
 
 def owner_businesses(user):
     return (
@@ -278,6 +323,7 @@ def owner_businesses(user):
             "locations",
             "operating_hours",
             "documents",
+            "images",
         )
         .order_by("created_at")
     )
@@ -334,3 +380,121 @@ class ResubmitBusinessApplicationView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+# ---------------------------------------------------------------------------
+# Business photos (Cloudinary)
+# ---------------------------------------------------------------------------
+
+class PhotoUploadsUnavailable(APIException):
+    status_code = 503
+    default_detail = (
+        "Photo uploads aren\u2019t set up yet. Please try again later."
+    )
+    default_code = "uploads_unavailable"
+
+
+class ImageUploadSignatureView(APIView):
+    """Step 1 of an upload: hand the browser a short-lived signature."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, business_id):
+        business = get_object_or_404(
+            Business,
+            id=business_id,
+            owner=request.user,
+        )
+
+        try:
+            return Response(cloud_images.upload_credentials(business.id))
+        except cloud_images.CloudinaryNotConfigured:
+            raise PhotoUploadsUnavailable
+
+
+class BusinessImageCreateView(generics.CreateAPIView):
+    """Step 3 of an upload: record the photo the browser just uploaded."""
+
+    serializer_class = BusinessImageSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        business = get_object_or_404(
+            Business,
+            id=self.kwargs["business_id"],
+            owner=self.request.user,
+        )
+
+        if business.images.count() >= MAX_IMAGES_PER_BUSINESS:
+            raise serializers.ValidationError(
+                {
+                    "detail": (
+                        f"You can add up to {MAX_IMAGES_PER_BUSINESS} "
+                        "photos per business."
+                    )
+                }
+            )
+
+        try:
+            problem = cloud_images.check_image(
+                business.id,
+                serializer.validated_data["url"],
+                serializer.validated_data["public_id"],
+            )
+        except cloud_images.CloudinaryNotConfigured:
+            raise PhotoUploadsUnavailable
+
+        if problem:
+            raise serializers.ValidationError({"detail": problem})
+
+        # The first photo becomes the cover automatically.
+        serializer.save(
+            business=business,
+            is_cover=not business.images.exists(),
+        )
+
+
+class BusinessImageDetailView(APIView):
+    """PATCH {"is_cover": true} to choose the cover, DELETE to remove."""
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = BusinessImageSerializer
+
+    def get_image(self, request, image_id):
+        return get_object_or_404(
+            BusinessImage.objects.select_related("business"),
+            id=image_id,
+            business__owner=request.user,
+        )
+
+    def patch(self, request, image_id):
+        image = self.get_image(request, image_id)
+
+        if request.data.get("is_cover") is not True:
+            return Response(
+                {"detail": "Choose another photo as the cover instead."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        image.business.images.update(is_cover=False)
+        image.is_cover = True
+        image.save(update_fields=["is_cover"])
+
+        return Response(BusinessImageSerializer(image).data)
+
+    def delete(self, request, image_id):
+        image = self.get_image(request, image_id)
+        business = image.business
+        was_cover = image.is_cover
+        public_id = image.public_id
+
+        image.delete()
+        cloud_images.delete_asset(public_id)  # best effort
+
+        if was_cover:
+            next_image = business.images.first()
+            if next_image:
+                next_image.is_cover = True
+                next_image.save(update_fields=["is_cover"])
+
+        return Response(status=status.HTTP_204_NO_CONTENT)

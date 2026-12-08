@@ -60,8 +60,10 @@ class Business(models.Model):
         default=Status.PENDING,
     )
 
+    # Why an admin rejected or suspended the listing (shown to the owner).
     status_reason = models.TextField(blank=True, default="")
 
+    # When an admin last approved / rejected / suspended it.
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
     features = models.ManyToManyField(
@@ -140,3 +142,24 @@ class BusinessDocument(models.Model):
 
     def __str__(self):
         return f"{self.business.name} - Verification Document"
+
+
+class BusinessImage(models.Model):
+    """A photo stored on Cloudinary. We only keep its address, not the file."""
+
+    business = models.ForeignKey(
+        Business,
+        on_delete=models.CASCADE,
+        related_name="images",
+    )
+
+    url = models.URLField(max_length=500)
+    public_id = models.CharField(max_length=255)
+    is_cover = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-is_cover", "created_at", "id"]
+
+    def __str__(self):
+        return f"{self.business.name} - photo {self.pk}"

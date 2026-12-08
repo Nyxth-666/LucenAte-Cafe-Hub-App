@@ -1,6 +1,11 @@
 from rest_framework import serializers
 
-from apps.businesses.models import Business, BusinessOperatingHours
+from apps.businesses.models import (
+    Business,
+    BusinessImage,
+    BusinessOperatingHours,
+)
+from apps.businesses.presentation import cover_image_url
 from apps.locations.models import BusinessLocation
 
 
@@ -34,6 +39,12 @@ class BusinessOperatingHoursDiscoverySerializer(serializers.ModelSerializer):
         ]
 
 
+class BusinessImagePublicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BusinessImage
+        fields = ["id", "url", "is_cover"]
+
+
 class BusinessDiscoverySerializer(serializers.ModelSerializer):
     # Both are annotated in the views.
     review_count = serializers.IntegerField(read_only=True)
@@ -50,6 +61,8 @@ class BusinessDiscoverySerializer(serializers.ModelSerializer):
         slug_field="name",
     )
 
+    cover_image = serializers.SerializerMethodField()
+
     class Meta:
         model = Business
         fields = [
@@ -65,7 +78,11 @@ class BusinessDiscoverySerializer(serializers.ModelSerializer):
             "created_at",
             "review_count",
             "average_rating",
+            "cover_image",
         ]
+
+    def get_cover_image(self, obj):
+        return cover_image_url(obj)
 
 
 class BusinessDetailSerializer(BusinessDiscoverySerializer):
@@ -74,7 +91,10 @@ class BusinessDetailSerializer(BusinessDiscoverySerializer):
         read_only=True,
     )
 
+    images = BusinessImagePublicSerializer(many=True, read_only=True)
+
     class Meta(BusinessDiscoverySerializer.Meta):
         fields = BusinessDiscoverySerializer.Meta.fields + [
             "operating_hours",
+            "images",
         ]

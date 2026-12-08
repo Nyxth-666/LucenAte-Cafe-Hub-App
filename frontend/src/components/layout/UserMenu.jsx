@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, LayoutDashboard, LogOut } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, ShieldCheck, User } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../../context/useAuth";
@@ -58,6 +58,28 @@ function UserMenu() {
           role="menu"
           className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-lg"
         >
+          <Link
+            to="/profile"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className={itemClass}
+          >
+            <User size={16} aria-hidden="true" />
+            My profile
+          </Link>
+
+          {user.is_admin && (
+            <Link
+              to="/admin"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className={itemClass}
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              Admin
+            </Link>
+          )}
+
           {user.role === "BUSINESS_OWNER" && (
             <Link
               to="/dashboard"

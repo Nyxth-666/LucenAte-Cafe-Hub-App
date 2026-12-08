@@ -9,7 +9,7 @@ from apps.businesses.models import Business
 from apps.notifications.services import notify
 
 from .models import Review
-from .serializers import ReviewSerializer
+from .serializers import MyReviewSerializer, ReviewSerializer
 
 
 class BusinessReviewListCreateView(generics.ListCreateAPIView):
@@ -76,3 +76,23 @@ class ReviewUpdateDeleteView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Review.objects.filter(user=self.request.user)
+
+
+class MyReviewListView(generics.ListAPIView):
+    """Everything the logged-in user has reviewed (?business=ID to filter)."""
+
+    serializer_class = MyReviewSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = (
+            Review.objects.filter(user=self.request.user)
+            .select_related("user", "business")
+            .prefetch_related("business__locations", "business__images")
+        )
+
+        business_id = self.request.query_params.get("business")
+        if business_id and business_id.isdigit():
+            queryset = queryset.filter(business_id=business_id)
+
+        return queryset

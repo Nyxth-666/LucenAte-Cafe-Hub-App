@@ -11,6 +11,8 @@ import {
   CupSoda,
 } from "lucide-react";
 
+import { cardImage } from "../../utils/cloudinary";
+
 const BUSINESS_TYPE_CONFIG = {
   COFFEE_SHOP: {
     label: "Coffee Shop",
@@ -114,8 +116,17 @@ function BusinessGrid({
             to={`/businesses/${business.id}`}
             className="group overflow-hidden rounded-xl border border-border bg-surface transition duration-200 hover:-translate-y-1 hover:shadow-md"
           >
-            <div className="relative flex h-44 items-center justify-center bg-background">
-              <Icon size={42} className="text-primary-dark" />
+            <div className="relative flex h-44 items-center justify-center overflow-hidden bg-background">
+              {business.cover_image ? (
+                <img
+                  src={cardImage(business.cover_image, 600)}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+              ) : (
+                <Icon size={42} className="text-primary-dark" />
+              )}
 
               <span className="absolute left-3 top-3 rounded-full bg-surface px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-accent">
                 {typeConfig.label}

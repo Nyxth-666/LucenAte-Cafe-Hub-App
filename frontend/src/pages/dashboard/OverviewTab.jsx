@@ -11,6 +11,7 @@ import { typeLabel } from "../../constants/business";
 import { flattenErrors } from "../../utils/auth";
 import { formatDate, to12Hour, todayIndex } from "../../utils/time";
 
+// What the owner should read first, depending on where the application is.
 const STATUS_MESSAGE = {
   PENDING: {
     title: "Your application is being reviewed",
@@ -35,6 +36,7 @@ const STATUS_MESSAGE = {
 };
 
 function Stage({ state, label }) {
+  // state: "done" | "current" | "todo" | "failed"
   const icon =
     state === "done" ? (
       <Check size={14} aria-hidden="true" />
@@ -113,6 +115,11 @@ function OverviewTab() {
       to: "/dashboard/business",
     },
     {
+      done: business.images.length > 0,
+      label: "Add a cover photo",
+      to: "/dashboard/photos",
+    },
+    {
       done: business.menu_item_count >= 3,
       label: "Add at least 3 menu items",
       to: "/dashboard/menu",
@@ -139,6 +146,13 @@ function OverviewTab() {
       <section className={`rounded-2xl border p-5 sm:p-6 ${message.tone}`}>
         <h2 className="font-display text-lg font-bold text-text-dark">{message.title}</h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-text-secondary">{message.text}</p>
+
+        {business.status_reason && (
+          <p className="mt-3 max-w-2xl rounded-xl bg-surface/80 px-4 py-3 text-sm text-text-dark">
+            <span className="font-semibold">Admin note: </span>
+            {business.status_reason}
+          </p>
+        )}
 
         <ol className="mt-6 flex items-start" aria-label="Application progress">
           <Stage state={stages[0]} label="Submitted" />
