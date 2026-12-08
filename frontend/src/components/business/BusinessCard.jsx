@@ -8,6 +8,8 @@ import {
   CupSoda,
 } from "lucide-react";
 
+import { cardImage } from "../../utils/cloudinary";
+
 const BUSINESS_TYPE_CONFIG = {
   COFFEE_SHOP: {
     label: "Coffee Shop",
@@ -62,12 +64,21 @@ function BusinessCard({ business }) {
 
   return (
     <article className="group overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-      <div className="relative flex h-52 items-center justify-center bg-gradient-to-br from-lucena-primary/40 to-border">
-        <BusinessIcon
-          size={55}
-          strokeWidth={1.2}
-          className="text-lucena-primary-dark transition duration-300 group-hover:scale-110"
-        />
+      <div className="relative flex h-52 items-center justify-center overflow-hidden bg-gradient-to-br from-lucena-primary/40 to-border">
+        {business.cover_image ? (
+          <img
+            src={cardImage(business.cover_image, 700)}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <BusinessIcon
+            size={55}
+            strokeWidth={1.2}
+            className="text-lucena-primary-dark transition duration-300 group-hover:scale-110"
+          />
+        )}
 
         <span className="absolute right-4 top-4 rounded-full bg-background/90 px-3 py-1 text-xs font-semibold text-text-dark">
           {business.price_range}

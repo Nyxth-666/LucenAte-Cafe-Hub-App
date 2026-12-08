@@ -3,25 +3,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MessageSquare, Star } from "lucide-react";
 
 import Panel from "../../components/dashboard/Panel";
+import Stars from "../../components/ui/Stars";
 import { useBusiness } from "../../components/dashboard/useBusiness";
 import { secondaryButton } from "../../components/forms/styles";
 import { getBusinessReviews } from "../../api/owner";
 import { formatDate } from "../../utils/time";
-
-function Stars({ rating }) {
-  return (
-    <span className="flex gap-0.5" role="img" aria-label={`${rating} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((value) => (
-        <Star
-          key={value}
-          size={15}
-          className={value <= rating ? "fill-warning text-warning" : "text-border"}
-          aria-hidden="true"
-        />
-      ))}
-    </span>
-  );
-}
 
 function ReviewsTab() {
   const { business } = useBusiness();

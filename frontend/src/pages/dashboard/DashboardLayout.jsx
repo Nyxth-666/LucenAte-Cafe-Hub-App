@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ExternalLink,
+  Images,
   LayoutDashboard,
   MessageSquare,
   Store,
@@ -19,6 +20,7 @@ const NAV = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/dashboard/business", label: "Business info", icon: Store },
   { to: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed },
+  { to: "/dashboard/photos", label: "Photos", icon: Images },
   { to: "/dashboard/reviews", label: "Reviews", icon: MessageSquare },
 ];
 
@@ -38,6 +40,7 @@ function DashboardLayout() {
     queryFn: getMyBusinesses,
   });
 
+  // An owner registers one business, so we work with the first.
   const business = businesses?.[0];
 
   const linkClass = ({ isActive }) =>

@@ -2,13 +2,14 @@ import {
   MapPin,
   Coffee,
   Utensils,
-  Heart,
-  Share2,
   Croissant,
   CakeSlice,
   Sandwich,
   CupSoda,
 } from "lucide-react";
+
+import BusinessActions from "./BusinessActions";
+import { fitImage } from "../../utils/cloudinary";
 
 const BUSINESS_TYPE_CONFIG = {
   COFFEE_SHOP: {
@@ -70,7 +71,15 @@ function BusinessProfileHeader({ business }) {
     <section className="overflow-hidden rounded-2xl border border-border bg-surface">
       {/* Cover */}
       <div className="relative flex h-48 items-center justify-center bg-primary sm:h-64">
-        <BusinessIcon size={64} className="text-text-secondary/40" />
+        {business.cover_image ? (
+          <img
+            src={fitImage(business.cover_image, 1400)}
+            alt={`${business.name} cover`}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <BusinessIcon size={64} className="text-text-secondary/40" />
+        )}
 
         <span className="absolute bottom-4 left-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-text-dark">
           {typeConfig.label}
@@ -97,33 +106,7 @@ function BusinessProfileHeader({ business }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 gap-3">
-          <button
-            type="button"
-            className="flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-text-dark transition hover:bg-background"
-          >
-            <Heart size={17} />
-            Save
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (navigator.share) {
-                navigator.share({
-                  title: business.name,
-                  url: window.location.href,
-                });
-              } else {
-                navigator.clipboard.writeText(window.location.href);
-              }
-            }}
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-text-dark transition hover:bg-primary-dark hover:text-white"
-          >
-            <Share2 size={17} />
-            Share
-          </button>
-        </div>
+        <BusinessActions business={business} />
       </div>
     </section>
   );
