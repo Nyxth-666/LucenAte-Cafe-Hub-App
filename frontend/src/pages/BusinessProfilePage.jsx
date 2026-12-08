@@ -6,7 +6,6 @@ import { getBusinessById } from "../api/discovery";
 import BusinessProfileHeader from "../components/business/BusinessProfileHeader";
 import BusinessProfileTabs from "../components/business/BusinessProfileTabs";
 import BusinessSidebar from "../components/business/BusinessSidebar";
-import BusinessMenu from "../components/business/BusinessMenu";
 
 function BusinessProfilePage() {
   const { id } = useParams();
