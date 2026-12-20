@@ -1,77 +1,21 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import toast from "react-hot-toast";
 
 import Panel from "../../components/dashboard/Panel";
 import { useBusiness } from "../../components/dashboard/useBusiness";
-import BusinessDetailsFields from "../../components/forms/BusinessDetailsFields";
-import LocationFields from "../../components/forms/LocationFields";
-import HoursEditor from "../../components/forms/HoursEditor";
+import BusinessEditor from "../../components/forms/BusinessEditor";
 import DocumentDropzone from "../../components/forms/DocumentDropzone";
-import { primaryButton } from "../../components/forms/styles";
-import {
-  getFeatures,
-  updateMyBusiness,
-  uploadVerificationDocument,
-} from "../../api/owner";
+import { updateMyBusiness, uploadVerificationDocument } from "../../api/owner";
 import { flattenErrors } from "../../utils/auth";
-import {
-  detailsToPayload,
-  hoursFromApi,
-  hoursToPayload,
-  locationFromApi,
-  locationToPayload,
-  validateDetails,
-  validateHours,
-  validateLocation,
-} from "../../utils/businessForm";
+import { editorStateFromBusiness } from "../../utils/businessForm";
 import { formatDate } from "../../utils/time";
-
-function detailsFromBusiness(business) {
-  return {
-    name: business.name,
-    business_type: business.business_type,
-    price_range: business.price_range,
-    phone_number: business.phone_number,
-    email: business.email,
-    description: business.description,
-    features: business.features,
-  };
-}
-
-function buildPayload(details, location, hours) {
-  return {
-    ...detailsToPayload(details),
-    operating_hours: hoursToPayload(hours),
-    location: locationToPayload(location),
-  };
-}
 
 function BusinessInfoForm({ business }) {
   const queryClient = useQueryClient();
 
-  const [details, setDetails] = useState(() => detailsFromBusiness(business));
-  const [location, setLocation] = useState(() => locationFromApi(business.locations));
-  const [hours, setHours] = useState(() => hoursFromApi(business.operating_hours));
-
-  const [detailErrors, setDetailErrors] = useState({});
-  const [locationErrors, setLocationErrors] = useState({});
-  const [hoursErrors, setHoursErrors] = useState({});
-
-  const features = useQuery({ queryKey: ["features"], queryFn: getFeatures });
-
-  const initialPayload = JSON.stringify(
-    buildPayload(
-      detailsFromBusiness(business),
-      locationFromApi(business.locations),
-      hoursFromApi(business.operating_hours),
-    ),
-  );
-  const dirty = JSON.stringify(buildPayload(details, location, hours)) !== initialPayload;
-
   const save = useMutation({
-    mutationFn: () => updateMyBusiness(business.id, buildPayload(details, location, hours)),
+    mutationFn: (payload) => updateMyBusiness(business.id, payload),
     onSuccess: () => {
       toast.success("Changes saved.");
       queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
@@ -82,56 +26,12 @@ function BusinessInfoForm({ business }) {
       ),
   });
 
-  function handleSave(event) {
-    event.preventDefault();
-
-    const dErrors = validateDetails(details);
-    const lErrors = validateLocation(location);
-    const hErrors = validateHours(hours);
-    setDetailErrors(dErrors);
-    setLocationErrors(lErrors);
-    setHoursErrors(hErrors);
-
-    if (Object.keys({ ...dErrors, ...lErrors, ...hErrors }).length) {
-      toast.error("Fix the highlighted fields first.");
-      return;
-    }
-
-    save.mutate();
-  }
-
   return (
-    <form onSubmit={handleSave} noValidate className="space-y-6">
-      <Panel title="Business details">
-        <BusinessDetailsFields
-          values={details}
-          errors={detailErrors}
-          onChange={(patch) => setDetails((current) => ({ ...current, ...patch }))}
-          featureOptions={features.data ?? []}
-          featuresLoading={features.isLoading}
-          featuresFailed={features.isError}
-        />
-      </Panel>
-
-      <Panel title="Location">
-        <LocationFields
-          values={location}
-          errors={locationErrors}
-          onChange={(patch) => setLocation((current) => ({ ...current, ...patch }))}
-        />
-      </Panel>
-
-      <Panel title="Opening hours">
-        <HoursEditor hours={hours} errors={hoursErrors} onChange={setHours} />
-      </Panel>
-
-      <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-border bg-background/95 px-1 py-4 backdrop-blur">
-        {dirty && <span className="text-sm text-text-secondary">You have unsaved changes.</span>}
-        <button type="submit" disabled={!dirty || save.isPending} className={primaryButton}>
-          {save.isPending ? "Saving…" : "Save changes"}
-        </button>
-      </div>
-    </form>
+    <BusinessEditor
+      initial={editorStateFromBusiness(business)}
+      saving={save.isPending}
+      onSave={(payload) => save.mutate(payload)}
+    />
   );
 }
 

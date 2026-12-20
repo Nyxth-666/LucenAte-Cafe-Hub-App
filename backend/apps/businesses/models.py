@@ -31,10 +31,14 @@ class Business(models.Model):
         REJECTED = "REJECTED", "Rejected"
         SUSPENDED = "SUSPENDED", "Suspended"
 
+    # No owner = a listing created and managed by LucenAte admins.
+    # (If an owner's account is deleted the listing stays, as admin-managed.)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name="businesses",
+        null=True,
+        blank=True,
     )
 
     name = models.CharField(max_length=150)

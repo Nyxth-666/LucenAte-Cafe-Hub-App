@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, FileText, MapPin } from "lucide-react";
+import { ArrowLeft, Check, FileText, MapPin, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
 
 import Panel from "../../components/dashboard/Panel";
@@ -136,7 +136,13 @@ function AdminBusinessDetail() {
             {typeLabel(business.business_type)} · {business.price_range} · sent {formatDate(business.created_at)}
           </p>
         </div>
-        <StatusBadge status={business.status} />
+        <div className="flex items-center gap-3">
+          <Link to={`/admin/businesses/${business.id}/edit`} className={secondaryButton}>
+            <Pencil size={15} aria-hidden="true" />
+            Edit listing
+          </Link>
+          <StatusBadge status={business.status} />
+        </div>
       </div>
 
       {/* The decision */}
@@ -222,10 +228,18 @@ function AdminBusinessDetail() {
         </Panel>
 
         <Panel title="Owner">
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name">{`${business.owner.first_name} ${business.owner.last_name}`.trim()}</Field>
-            <Field label="Account email">{business.owner.email}</Field>
-          </dl>
+          {business.owner ? (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Field label="Name">{`${business.owner.first_name} ${business.owner.last_name}`.trim()}</Field>
+              <Field label="Account email">{business.owner.email}</Field>
+            </dl>
+          ) : (
+            <p className="text-sm leading-6 text-text-secondary">
+              No owner account. This listing was created by LucenAte and you manage it. To hand it to a
+              real owner later, set its <strong>owner</strong> in Django admin (and make sure that user’s
+              role is “Business owner”).
+            </p>
+          )}
         </Panel>
 
         <Panel title="Business details">

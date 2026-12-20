@@ -32,7 +32,10 @@ function PhotosTab() {
   const images = business.images;
   const slotsLeft = MAX_PHOTOS - images.length;
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["my-businesses"] }); // owner dashboard
+    queryClient.invalidateQueries({ queryKey: ["admin-business"] }); // admin edit screen
+  };
 
   async function handleFiles(fileList) {
     const chosen = Array.from(fileList);

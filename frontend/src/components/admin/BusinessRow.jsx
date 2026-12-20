@@ -23,7 +23,9 @@ function BusinessRow({ business }) {
             {location && ` · ${location.barangay}`}
           </p>
           <p className="mt-0.5 truncate text-xs text-text-secondary">
-            {owner.first_name} {owner.last_name} · {owner.email} · sent {formatDate(business.created_at)}
+            {owner
+              ? `${owner.first_name} ${owner.last_name} · ${owner.email} · sent ${formatDate(business.created_at)}`
+              : `Listed by LucenAte · added ${formatDate(business.created_at)}`}
           </p>
         </div>
 

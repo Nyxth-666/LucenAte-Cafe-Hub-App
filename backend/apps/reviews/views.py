@@ -61,13 +61,14 @@ class BusinessReviewListCreateView(generics.ListCreateAPIView):
             # Two requests raced past the check above.
             raise serializers.ValidationError({"detail": message})
 
-        reviewer = review.user.first_name or "Someone"
-        notify(
-            business.owner,
-            f"New review for {business.name}",
-            f"{reviewer} rated it {review.rating}/5.",
-            business,
-        )
+        if business.owner_id:  # admin-managed listings have no owner to tell
+            reviewer = review.user.first_name or "Someone"
+            notify(
+                business.owner,
+                f"New review for {business.name}",
+                f"{reviewer} rated it {review.rating}/5.",
+                business,
+            )
 
 
 class ReviewUpdateDeleteView(generics.RetrieveUpdateDestroyAPIView):
