@@ -10,7 +10,7 @@ export const emptyDetails = () => ({
   phone_number: "",
   email: "",
   description: "",
-  features: [],
+  features: [], // feature ids
 });
 
 export const emptyLocation = () => ({
@@ -54,6 +54,7 @@ export function validateLocation(values) {
   return errors;
 }
 
+// Returns { [dayIndex]: message }
 export function validateHours(hours) {
   const errors = {};
 
@@ -87,6 +88,7 @@ export function hoursToPayload(hours) {
   );
 }
 
+// API gives "07:00:00" strings and may skip days. Returns all 7 days.
 export function hoursFromApi(list = []) {
   return defaultHours().map((fallback) => {
     const found = list.find((item) => item.day === fallback.day);
@@ -110,6 +112,7 @@ export function locationToPayload(location) {
     barangay: location.barangay,
     city: CITY,
     province: PROVINCE,
+    // Backend allows 6 decimal places.
     latitude: hasPin ? Number(location.latitude).toFixed(6) : null,
     longitude: hasPin ? Number(location.longitude).toFixed(6) : null,
   };
@@ -139,6 +142,7 @@ export function detailsToPayload(details) {
   };
 }
 
+// "Mon–Fri 7:00 AM–9:00 PM · Sat 8:00 AM–10:00 PM · Sun closed"
 export function summarizeHours(hours) {
   const short = DAYS.map((day) => day.slice(0, 3));
   const label = (entry) =>
@@ -165,3 +169,33 @@ export function summarizeHours(hours) {
     })
     .join(" · ");
 }
+
+// What the shared editor starts from. `business.features` must be feature IDS.
+export function editorStateFromBusiness(business) {
+  return {
+    details: {
+      name: business.name,
+      business_type: business.business_type,
+      price_range: business.price_range,
+      phone_number: business.phone_number,
+      email: business.email,
+      description: business.description,
+      features: business.features,
+    },
+    location: locationFromApi(business.locations),
+    hours: hoursFromApi(business.operating_hours),
+  };
+}
+
+export const emptyEditorState = () => ({
+  details: emptyDetails(),
+  location: emptyLocation(),
+  hours: defaultHours(),
+});
+
+// The request body the API expects for create / edit.
+export const editorPayload = ({ details, location, hours }) => ({
+  ...detailsToPayload(details),
+  operating_hours: hoursToPayload(hours),
+  location: locationToPayload(location),
+});

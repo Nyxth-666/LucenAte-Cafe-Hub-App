@@ -28,3 +28,10 @@ export const downloadDocument = async (documentId) => {
   });
   return response.data;
 };
+
+// Admin-managed listings: businesses with no owner account.
+export const createAdminBusiness = async (payload) =>
+  (await api.post("businesses/admin/businesses/", payload)).data;
+
+export const updateAdminBusiness = async (id, payload) =>
+  (await api.patch(`businesses/admin/businesses/${id}/`, payload)).data;

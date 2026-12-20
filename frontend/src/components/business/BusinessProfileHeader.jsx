@@ -100,6 +100,12 @@ function BusinessProfileHeader({ business }) {
             {business.name}
           </h1>
 
+          {business.listed_by_admin && (
+            <p className="mt-2 inline-block rounded-full bg-primary/30 px-3 py-1 text-xs font-medium text-text-dark">
+              Listed by LucenAte
+            </p>
+          )}
+
           <div className="mt-3 flex items-start gap-2 text-sm text-text-secondary">
             <MapPin size={17} className="mt-0.5 shrink-0" />
             <span>{address}</span>

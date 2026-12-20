@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 import BusinessRow from "../../components/admin/BusinessRow";
 import PaginationBar from "../../components/ui/PaginationBar";
-import { inputClass } from "../../components/forms/styles";
+import { inputClass, primaryButton } from "../../components/forms/styles";
 import { getAdminBusinesses, getAdminStats } from "../../api/admin";
 
 const TABS = [
@@ -21,6 +21,7 @@ function AdminBusinesses() {
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
   const q = params.get("q") ?? "";
+  const managed = params.get("managed") ?? "";
   const page = Number(params.get("page") ?? 1);
 
   const [search, setSearch] = useState(q);
@@ -28,8 +29,8 @@ function AdminBusinesses() {
   const stats = useQuery({ queryKey: ["admin-stats"], queryFn: getAdminStats });
 
   const list = useQuery({
-    queryKey: ["admin-businesses", status, q, page],
-    queryFn: () => getAdminBusinesses({ status, q, page }),
+    queryKey: ["admin-businesses", status, q, page, managed],
+    queryFn: () => getAdminBusinesses({ status, q, page, managed }),
     placeholderData: keepPreviousData,
   });
 
@@ -51,9 +52,16 @@ function AdminBusinesses() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-text-dark sm:text-3xl">Businesses</h1>
-        <p className="mt-1 text-text-secondary">Review applications and manage live listings.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-text-dark sm:text-3xl">Businesses</h1>
+          <p className="mt-1 text-text-secondary">Review applications and manage live listings.</p>
+        </div>
+
+        <Link to="/admin/businesses/new" className={primaryButton}>
+          <Plus size={16} aria-hidden="true" />
+          New business
+        </Link>
       </div>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by status">
@@ -80,6 +88,16 @@ function AdminBusinesses() {
           );
         })}
       </div>
+
+      <label className="flex w-fit items-center gap-2 text-sm text-text-secondary">
+        <input
+          type="checkbox"
+          checked={managed === "true"}
+          onChange={(event) => update({ managed: event.target.checked ? "true" : "", page: "" })}
+          className="h-4 w-4 accent-accent"
+        />
+        Only listings we created (no owner account)
+      </label>
 
       <form
         onSubmit={(event) => {

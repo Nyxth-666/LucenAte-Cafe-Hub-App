@@ -33,6 +33,9 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminBusinesses from "./pages/admin/AdminBusinesses";
 import AdminBusinessDetail from "./pages/admin/AdminBusinessDetail";
+import AdminBusinessNew from "./pages/admin/AdminBusinessNew";
+import AdminBusinessEdit from "./pages/admin/AdminBusinessEdit";
+import AdminDetailsTab from "./pages/admin/AdminDetailsTab";
 
 function App() {
   return (
@@ -83,7 +86,13 @@ function App() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="businesses" element={<AdminBusinesses />} />
+          <Route path="businesses/new" element={<AdminBusinessNew />} />
           <Route path="businesses/:id" element={<AdminBusinessDetail />} />
+          <Route path="businesses/:id/edit" element={<AdminBusinessEdit />}>
+            <Route index element={<AdminDetailsTab />} />
+            <Route path="menu" element={<MenuTab />} />
+            <Route path="photos" element={<PhotosTab />} />
+          </Route>
         </Route>
       </Route>
     </Routes>
