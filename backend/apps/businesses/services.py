@@ -33,6 +33,9 @@ class InvalidTransition(Exception):
 
 def announce_status(business):
     """Tell the owner about the business's CURRENT status."""
+    if business.owner is None:
+        return  # admin-managed listing: there's nobody to notify
+
     name = business.name
     reason = business.status_reason
 

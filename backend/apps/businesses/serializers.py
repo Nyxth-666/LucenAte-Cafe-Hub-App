@@ -1,6 +1,7 @@
 import re
 
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.locations.models import BusinessLocation
@@ -216,15 +217,24 @@ class BusinessApplicationReviewSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
 
-        data["owner"] = {
-            "first_name": instance.owner.first_name,
-            "last_name": instance.owner.last_name,
-            "email": instance.owner.email,
-        }
+        owner = instance.owner
 
-        data["features"] = list(
-            instance.features.values_list("name", flat=True)
+        # None = an admin-managed listing (no owner account).
+        data["owner"] = (
+            None
+            if owner is None
+            else {
+                "first_name": owner.first_name,
+                "last_name": owner.last_name,
+                "email": owner.email,
+            }
         )
+        data["listed_by_admin"] = owner is None
+
+        # `.all()` uses the prefetched features: no extra query per business.
+        features = list(instance.features.all())
+        data["features"] = [feature.name for feature in features]
+        data["feature_ids"] = [feature.id for feature in features]
 
         return data
 
@@ -338,3 +348,54 @@ class OwnerBusinessSerializer(serializers.ModelSerializer):
                 )
 
         return instance
+
+
+class AdminBusinessWriteSerializer(OwnerBusinessSerializer):
+    """
+    Lets an administrator create or edit a business directly.
+
+    - POST creates an ADMIN-MANAGED listing: no owner account, no
+      verification document, and it goes live immediately.
+    - PATCH edits any business (admin-managed or owned) with the same
+      fields and rules owners get; status can't be changed here.
+    """
+
+    # Required when creating (a PATCH may leave it out).
+    location = BusinessLocationSerializer(write_only=True)
+
+    class Meta(OwnerBusinessSerializer.Meta):
+        fields = [
+            "id",
+            "name",
+            "business_type",
+            "price_range",
+            "phone_number",
+            "email",
+            "description",
+            "features",
+            "operating_hours",
+            "location",
+        ]
+
+    @transaction.atomic
+    def create(self, validated_data):
+        hours = validated_data.pop("operating_hours", [])
+        features = validated_data.pop("features", [])
+        location = validated_data.pop("location")
+
+        business = Business.objects.create(
+            owner=None,
+            status=Business.Status.APPROVED,
+            reviewed_at=timezone.now(),
+            **validated_data,
+        )
+
+        business.features.set(features)
+
+        BusinessOperatingHours.objects.bulk_create(
+            [BusinessOperatingHours(business=business, **item) for item in hours]
+        )
+
+        BusinessLocation.objects.create(business=business, **location)
+
+        return business

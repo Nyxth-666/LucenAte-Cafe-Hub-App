@@ -62,6 +62,7 @@ class BusinessDiscoverySerializer(serializers.ModelSerializer):
     )
 
     cover_image = serializers.SerializerMethodField()
+    listed_by_admin = serializers.SerializerMethodField()
 
     class Meta:
         model = Business
@@ -79,10 +80,14 @@ class BusinessDiscoverySerializer(serializers.ModelSerializer):
             "review_count",
             "average_rating",
             "cover_image",
+            "listed_by_admin",
         ]
 
     def get_cover_image(self, obj):
         return cover_image_url(obj)
+
+    def get_listed_by_admin(self, obj):
+        return obj.owner_id is None
 
 
 class BusinessDetailSerializer(BusinessDiscoverySerializer):

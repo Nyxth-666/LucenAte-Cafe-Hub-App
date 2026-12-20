@@ -18,6 +18,7 @@ from apps.reviews.models import Review
 from apps.visits.models import Visit
 
 from . import cloud_images
+from .access import manageable_business
 from .annotations import average_rating
 from .models import (
     Business,
@@ -26,6 +27,7 @@ from .models import (
     BusinessImage,
 )
 from .serializers import (
+    AdminBusinessWriteSerializer,
     BusinessApplicationReviewSerializer,
     BusinessDocumentSerializer,
     BusinessFeatureSerializer,
@@ -131,15 +133,36 @@ def admin_business_queryset():
     )
 
 
-class AdminBusinessDetailView(generics.RetrieveAPIView):
-    """One business, any status, with owner, documents and photos."""
+class AdminBusinessDetailView(generics.RetrieveUpdateAPIView):
+    """
+    GET   one business, any status, with owner, documents and photos.
+    PATCH edit it (owned or admin-managed). Status can't be changed here:
+          use approve / reject / suspend / reinstate.
+    """
 
-    serializer_class = BusinessApplicationReviewSerializer
     permission_classes = [IsAdministrator]
     lookup_url_kwarg = "business_id"
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_serializer_class(self):
+        if self.request.method == "PATCH":
+            return AdminBusinessWriteSerializer
+        return BusinessApplicationReviewSerializer
 
     def get_queryset(self):
         return admin_business_queryset()
+
+    def update(self, request, *args, **kwargs):
+        super().update(request, *args, **kwargs)  # validates and saves
+
+        # Answer with the full admin view, re-read so it's up to date.
+        business = self.get_object()
+        return Response(
+            BusinessApplicationReviewSerializer(
+                business,
+                context=self.get_serializer_context(),
+            ).data
+        )
 
 
 class PendingBusinessApplicationsView(generics.ListAPIView):
@@ -154,16 +177,38 @@ class PendingBusinessApplicationsView(generics.ListAPIView):
         )
 
 
-class AdminBusinessListView(generics.ListAPIView):
+class AdminBusinessListView(generics.ListCreateAPIView):
     """
-    All businesses for the admin dashboard.
-
-    ?status=PENDING|APPROVED|REJECTED|SUSPENDED   (omit for all)
-    ?q=text   matches business name, owner name or owner email
+    GET  all businesses for the admin dashboard.
+         ?status=PENDING|APPROVED|REJECTED|SUSPENDED   (omit for all)
+         ?q=text        matches business name, owner name or owner email
+         ?managed=true  only admin-managed listings (no owner account)
+    POST create an admin-managed listing. It goes live immediately.
     """
 
-    serializer_class = BusinessApplicationReviewSerializer
     permission_classes = [IsAdministrator]
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return AdminBusinessWriteSerializer
+        return BusinessApplicationReviewSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = AdminBusinessWriteSerializer(
+            data=request.data,
+            context=self.get_serializer_context(),
+        )
+        serializer.is_valid(raise_exception=True)
+        created = serializer.save()
+
+        business = admin_business_queryset().get(pk=created.pk)
+        return Response(
+            BusinessApplicationReviewSerializer(
+                business,
+                context=self.get_serializer_context(),
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     def get_queryset(self):
         queryset = admin_business_queryset()
@@ -171,6 +216,12 @@ class AdminBusinessListView(generics.ListAPIView):
         status_param = self.request.query_params.get("status", "").upper()
         if status_param in Business.Status.values:
             queryset = queryset.filter(status=status_param)
+
+        managed = self.request.query_params.get("managed")
+        if managed == "true":
+            queryset = queryset.filter(owner__isnull=True)
+        elif managed == "false":
+            queryset = queryset.filter(owner__isnull=False)
 
         query = self.request.query_params.get("q", "").strip()
         if query:
@@ -400,11 +451,7 @@ class ImageUploadSignatureView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, business_id):
-        business = get_object_or_404(
-            Business,
-            id=business_id,
-            owner=request.user,
-        )
+        business = manageable_business(request.user, business_id)
 
         try:
             return Response(cloud_images.upload_credentials(business.id))
@@ -419,10 +466,9 @@ class BusinessImageCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
-        business = get_object_or_404(
-            Business,
-            id=self.kwargs["business_id"],
-            owner=self.request.user,
+        business = manageable_business(
+            self.request.user,
+            self.kwargs["business_id"],
         )
 
         if business.images.count() >= MAX_IMAGES_PER_BUSINESS:
@@ -461,11 +507,13 @@ class BusinessImageDetailView(APIView):
     serializer_class = BusinessImageSerializer
 
     def get_image(self, request, image_id):
-        return get_object_or_404(
-            BusinessImage.objects.select_related("business"),
-            id=image_id,
-            business__owner=request.user,
-        )
+        queryset = BusinessImage.objects.select_related("business")
+
+        # Owners: their own photos. Admins: any photo.
+        if not is_admin_user(request.user):
+            queryset = queryset.filter(business__owner=request.user)
+
+        return get_object_or_404(queryset, id=image_id)
 
     def patch(self, request, image_id):
         image = self.get_image(request, image_id)
