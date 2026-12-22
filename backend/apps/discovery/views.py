@@ -50,7 +50,7 @@ class BusinessDiscoveryView(generics.ListAPIView):
     ?min_rating=4                           average rating of 4 or more
     ?open_now=true                          open right now (Lucena time)
     ?hidden_gems=true   places with 5 or fewer reviews
-    ?ordering=name | newest | rating | reviews
+    ?ordering=recommended | name | newest | rating | reviews
     ?page=  ?page_size= (max 100)
     """
 
@@ -59,6 +59,12 @@ class BusinessDiscoveryView(generics.ListAPIView):
     pagination_class = DiscoveryPagination
 
     ORDERINGS = {
+        # Best rated first, then the most reviewed, then A-Z. Unrated last.
+        "recommended": (
+            F("average_rating").desc(nulls_last=True),
+            "-review_count",
+            "name",
+        ),
         "name": ("name",),
         "newest": ("-created_at", "name"),
         "rating": (F("average_rating").desc(nulls_last=True), "name"),

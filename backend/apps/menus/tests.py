@@ -12,7 +12,7 @@ class MenuTests(APITestCase):
         self.other = make_owner("other@example.com")
         self.live = make_business(self.owner, name="Live Cafe")
         self.pending = make_business(self.owner, name="Pending Cafe", status=Business.Status.PENDING)
-        MenuItem.objects.create(business=self.live, name="Latte", price="120.00", category="DRINKS")
+        MenuItem.objects.create(business=self.live, name="Latte", price="120.00", category="COFFEE")
         MenuItem.objects.create(business=self.pending, name="Secret Brew", price="99.00")
 
     def url(self, business):
@@ -42,7 +42,7 @@ class MenuTests(APITestCase):
 
         response = self.client.post(
             self.url(self.pending),
-            {"name": "Mocha", "category": "DRINKS", "price": "150.00"},
+            {"name": "Mocha", "category": "COFFEE", "price": "150.00"},
             format="json",
         )
 
