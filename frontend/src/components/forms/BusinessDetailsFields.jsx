@@ -13,6 +13,7 @@ function BusinessDetailsFields({
   featuresLoading = false,
   featuresFailed = false,
   ownerName,
+  contactOptional = false,
 }) {
   const set = (key) => (event) => onChange({ [key]: event.target.value });
 
@@ -80,7 +81,7 @@ function BusinessDetailsFields({
           </div>
         </div>
 
-        <FormField id="biz-phone" label="Contact number" error={errors.phone_number}>
+        <FormField id="biz-phone" label={contactOptional ? "Contact number (optional)" : "Contact number"} error={errors.phone_number}>
           <input
             id="biz-phone"
             type="tel"
@@ -92,7 +93,7 @@ function BusinessDetailsFields({
           />
         </FormField>
 
-        <FormField id="biz-email" label="Email address" error={errors.email}>
+        <FormField id="biz-email" label={contactOptional ? "Email address (optional)" : "Email address"} error={errors.email}>
           <input
             id="biz-email"
             type="email"

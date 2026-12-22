@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, UtensilsCrossed } from "lucide-react";
 import toast from "react-hot-toast";
 
 import Panel from "../../components/dashboard/Panel";
@@ -8,6 +8,9 @@ import { useBusiness } from "../../components/dashboard/useBusiness";
 import FormField from "../../components/forms/FormField";
 import Toggle from "../../components/forms/Toggle";
 import { inputClass, primaryButton, secondaryButton } from "../../components/forms/styles";
+import CategoryNav from "../../components/menu/CategoryNav";
+import MenuItemImageField from "../../components/menu/MenuItemImageField";
+import SizesEditor from "../../components/menu/SizesEditor";
 import {
   createMenuItem,
   deleteMenuItem,
@@ -16,6 +19,8 @@ import {
 } from "../../api/owner";
 import { MENU_CATEGORIES } from "../../constants/business";
 import { flattenErrors } from "../../utils/auth";
+import { groupByCategory, hasSizes, peso, sizeSummary } from "../../utils/menu";
+import { cardImage } from "../../utils/cloudinary";
 
 const EMPTY_ITEM = {
   name: "",
@@ -23,12 +28,77 @@ const EMPTY_ITEM = {
   price: "",
   description: "",
   is_available: true,
+  sizes: [],
+  image_url: "",
+  image_public_id: "",
 };
 
-const peso = (value) =>
-  `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+// What the form starts from when editing an existing item.
+const formFromItem = (item) => ({
+  name: item.name,
+  category: item.category,
+  price: hasSizes(item) ? "" : item.price,
+  description: item.description,
+  is_available: item.is_available,
+  sizes: (item.sizes ?? []).map((size) => ({ label: size.label, price: size.price })),
+  image_url: item.image_url ?? "",
+  image_public_id: item.image_public_id ?? "",
+});
 
-function ItemForm({ initial, saving, onSave, onCancel }) {
+function validateItem(values) {
+  const errors = {};
+
+  if (!values.name.trim()) errors.name = "Enter the item name.";
+
+  if (values.sizes.length > 0) {
+    const labels = values.sizes.map((size) => size.label.trim().toLowerCase());
+
+    if (values.sizes.some((size) => !size.label.trim())) {
+      errors.sizes = "Give every size a name.";
+    } else if (new Set(labels).size !== labels.length) {
+      errors.sizes = "Each size needs a different name.";
+    } else if (
+      values.sizes.some(
+        (size) => size.price === "" || Number.isNaN(Number(size.price)) || Number(size.price) < 0,
+      )
+    ) {
+      errors.sizes = "Enter a price (0 or more) for every size.";
+    }
+  } else if (
+    values.price === "" ||
+    Number.isNaN(Number(values.price)) ||
+    Number(values.price) < 0
+  ) {
+    errors.price = "Enter a price of 0 or more.";
+  }
+
+  return errors;
+}
+
+function payloadFromForm(values) {
+  const payload = {
+    name: values.name.trim(),
+    category: values.category,
+    description: values.description.trim(),
+    is_available: values.is_available,
+    image_url: values.image_url,
+    image_public_id: values.image_public_id,
+  };
+
+  if (values.sizes.length > 0) {
+    payload.sizes = values.sizes.map((size) => ({
+      label: size.label.trim(),
+      price: Number(size.price).toFixed(2),
+    }));
+  } else {
+    payload.sizes = []; // clears sizes if the item used to have some
+    payload.price = Number(values.price).toFixed(2);
+  }
+
+  return payload;
+}
+
+function ItemForm({ businessId, initial, saving, onSave, onCancel }) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState({});
 
@@ -38,21 +108,11 @@ function ItemForm({ initial, saving, onSave, onCancel }) {
   function handleSubmit(event) {
     event.preventDefault();
 
-    const next = {};
-    if (!values.name.trim()) next.name = "Enter the item name.";
-    if (values.price === "" || Number(values.price) < 0 || Number.isNaN(Number(values.price))) {
-      next.price = "Enter a price of 0 or more.";
-    }
+    const next = validateItem(values);
     setErrors(next);
     if (Object.keys(next).length) return;
 
-    onSave({
-      name: values.name.trim(),
-      category: values.category,
-      price: Number(values.price).toFixed(2),
-      description: values.description.trim(),
-      is_available: values.is_available,
-    });
+    onSave(payloadFromForm(values));
   }
 
   return (
@@ -82,20 +142,30 @@ function ItemForm({ initial, saving, onSave, onCancel }) {
             ))}
           </select>
         </FormField>
+      </div>
 
-        <FormField id="item-price" label="Price (₱)" error={errors.price}>
-          <input
-            id="item-price"
-            type="number"
-            min="0"
-            step="0.01"
-            inputMode="decimal"
-            value={values.price}
-            onChange={set("price")}
-            placeholder="0.00"
-            className={inputClass(Boolean(errors.price))}
-          />
-        </FormField>
+      <SizesEditor
+        sizes={values.sizes}
+        error={errors.sizes}
+        onChange={(sizes) => setValues((current) => ({ ...current, sizes }))}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {values.sizes.length === 0 && (
+          <FormField id="item-price" label="Price (₱)" error={errors.price}>
+            <input
+              id="item-price"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              value={values.price}
+              onChange={set("price")}
+              placeholder="0.00"
+              className={inputClass(Boolean(errors.price))}
+            />
+          </FormField>
+        )}
 
         <div className="flex items-end pb-1">
           <label className="flex items-center gap-3 text-sm text-text-dark">
@@ -122,6 +192,12 @@ function ItemForm({ initial, saving, onSave, onCancel }) {
         />
       </FormField>
 
+      <MenuItemImageField
+        businessId={businessId}
+        value={values}
+        onChange={(photo) => setValues((current) => ({ ...current, ...photo }))}
+      />
+
       <div className="flex gap-3">
         <button type="submit" disabled={saving} className={primaryButton}>
           {saving ? "Saving…" : "Save item"}
@@ -138,7 +214,9 @@ function MenuTab() {
   const { business } = useBusiness();
   const queryClient = useQueryClient();
 
+  // editing: null (closed) | "new" | an item object
   const [editing, setEditing] = useState(null);
+  const [activeCategory, setActiveCategory] = useState("");
 
   const menu = useQuery({
     queryKey: ["menu", business.id],
@@ -182,6 +260,11 @@ function MenuTab() {
   });
 
   const items = menu.data ?? [];
+  const groups = groupByCategory(items, MENU_CATEGORIES);
+  // If the chosen category emptied out (e.g. its last item was deleted), show all.
+  const shown = groups.some((group) => group.value === activeCategory)
+    ? groups.filter((group) => group.value === activeCategory)
+    : groups;
 
   return (
     <div className="space-y-6">
@@ -207,17 +290,8 @@ function MenuTab() {
         <Panel title={editing === "new" ? "New menu item" : `Edit ${editing.name}`}>
           <ItemForm
             key={editing === "new" ? "new" : editing.id}
-            initial={
-              editing === "new"
-                ? EMPTY_ITEM
-                : {
-                    name: editing.name,
-                    category: editing.category,
-                    price: editing.price,
-                    description: editing.description,
-                    is_available: editing.is_available,
-                  }
-            }
+            businessId={business.id}
+            initial={editing === "new" ? EMPTY_ITEM : formFromItem(editing)}
             saving={save.isPending}
             onSave={(payload) => save.mutate(payload)}
             onCancel={() => setEditing(null)}
@@ -238,7 +312,8 @@ function MenuTab() {
 
       {menu.isSuccess && items.length === 0 && editing === null && (
         <div className="rounded-2xl border border-dashed border-accent/50 bg-surface px-6 py-14 text-center">
-          <h2 className="font-display text-lg font-bold text-text-dark">No menu items yet</h2>
+          <UtensilsCrossed size={30} className="mx-auto text-accent" aria-hidden="true" />
+          <h2 className="mt-3 font-display text-lg font-bold text-text-dark">No menu items yet</h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-text-secondary">
             Start with your best sellers. Visitors love knowing what to order.
           </p>
@@ -249,59 +324,77 @@ function MenuTab() {
         </div>
       )}
 
-      {MENU_CATEGORIES.map((category) => {
-        const group = items.filter((item) => item.category === category.value);
-        if (group.length === 0) return null;
+      <CategoryNav
+        groups={groups}
+        total={items.length}
+        active={shown.length === groups.length ? "" : activeCategory}
+        onChange={setActiveCategory}
+      />
 
-        return (
-          <Panel key={category.value} title={category.label} description={`${group.length} item${group.length > 1 ? "s" : ""}`}>
-            <ul className="divide-y divide-border">
-              {group.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
-                  <div className="min-w-0 flex-1 basis-48">
-                    <p className={`font-medium ${item.is_available ? "text-text-dark" : "text-text-secondary line-through"}`}>
-                      {item.name}
-                    </p>
-                    {item.description && (
-                      <p className="mt-0.5 line-clamp-1 text-sm text-text-secondary">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
+      {shown.map((group) => (
+        <Panel
+          key={group.value}
+          title={group.label}
+          description={`${group.items.length} item${group.items.length > 1 ? "s" : ""}`}
+        >
+          <ul className="divide-y divide-border">
+            {group.items.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
+                {item.image_url && (
+                  <img
+                    src={cardImage(item.image_url, 160)}
+                    alt=""
+                    loading="lazy"
+                    className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover"
+                  />
+                )}
 
-                  <span className="font-medium text-text-dark">{peso(item.price)}</span>
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className={`font-medium ${item.is_available ? "text-text-dark" : "text-text-secondary line-through"}`}>
+                    {item.name}
+                  </p>
+                  {item.description && (
+                    <p className="mt-0.5 line-clamp-1 text-sm text-text-secondary">{item.description}</p>
+                  )}
+                  {hasSizes(item) && (
+                    <p className="mt-0.5 text-sm text-text-secondary">{sizeSummary(item)}</p>
+                  )}
+                </div>
 
-                  <div className="flex items-center gap-3">
-                    <Toggle
-                      checked={item.is_available}
-                      onChange={() => toggleAvailability.mutate(item)}
-                      label={`${item.name} available`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setEditing(item)}
-                      aria-label={`Edit ${item.name}`}
-                      className="rounded-lg p-2 text-text-secondary transition hover:bg-background hover:text-text-dark"
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(`Delete “${item.name}”?`)) remove.mutate(item);
-                      }}
-                      aria-label={`Delete ${item.name}`}
-                      className="rounded-lg p-2 text-text-secondary transition hover:bg-error/10 hover:text-error"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        );
-      })}
+                <span className="font-medium text-text-dark">
+                  {hasSizes(item) ? `from ${peso(item.price)}` : peso(item.price)}
+                </span>
+
+                <div className="flex items-center gap-3">
+                  <Toggle
+                    checked={item.is_available}
+                    onChange={() => toggleAvailability.mutate(item)}
+                    label={`${item.name} available`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setEditing(item)}
+                    aria-label={`Edit ${item.name}`}
+                    className="rounded-lg p-2 text-text-secondary transition hover:bg-background hover:text-text-dark"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete “${item.name}”?`)) remove.mutate(item);
+                    }}
+                    aria-label={`Delete ${item.name}`}
+                    className="rounded-lg p-2 text-text-secondary transition hover:bg-error/10 hover:text-error"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ))}
     </div>
   );
 }

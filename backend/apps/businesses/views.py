@@ -6,7 +6,6 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, serializers, status
-from rest_framework.exceptions import APIException
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -20,6 +19,7 @@ from apps.visits.models import Visit
 from . import cloud_images
 from .access import manageable_business
 from .annotations import average_rating
+from .exceptions import PhotoUploadsUnavailable
 from .models import (
     Business,
     BusinessDocument,
@@ -437,14 +437,6 @@ class ResubmitBusinessApplicationView(APIView):
 # Business photos (Cloudinary)
 # ---------------------------------------------------------------------------
 
-class PhotoUploadsUnavailable(APIException):
-    status_code = 503
-    default_detail = (
-        "Photo uploads aren\u2019t set up yet. Please try again later."
-    )
-    default_code = "uploads_unavailable"
-
-
 class ImageUploadSignatureView(APIView):
     """Step 1 of an upload: hand the browser a short-lived signature."""
 
@@ -453,8 +445,18 @@ class ImageUploadSignatureView(APIView):
     def get(self, request, business_id):
         business = manageable_business(request.user, business_id)
 
+        # ?folder=menu is for product photos; the default is the business.
+        subfolder = request.query_params.get("folder", "")
+        if subfolder not in cloud_images.ALLOWED_SUBFOLDERS:
+            return Response(
+                {"detail": "Unknown upload folder."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
-            return Response(cloud_images.upload_credentials(business.id))
+            return Response(
+                cloud_images.upload_credentials(business.id, subfolder)
+            )
         except cloud_images.CloudinaryNotConfigured:
             raise PhotoUploadsUnavailable
 

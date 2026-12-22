@@ -107,6 +107,12 @@ class BusinessSerializer(serializers.ModelSerializer):
             "status",
             "created_at",
         ]
+        # The model allows blank (for admin-made listings) but owners must
+        # still give contact details when they register.
+        extra_kwargs = {
+            "phone_number": {"required": True, "allow_blank": False},
+            "email": {"required": True, "allow_blank": False},
+        }
 
     def validate_phone_number(self, value):
         return validate_phone(value)
@@ -307,6 +313,10 @@ class OwnerBusinessSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        extra_kwargs = {
+            "phone_number": {"required": True, "allow_blank": False},
+            "email": {"required": True, "allow_blank": False},
+        }
 
     def validate_phone_number(self, value):
         return validate_phone(value)
@@ -376,6 +386,15 @@ class AdminBusinessWriteSerializer(OwnerBusinessSerializer):
             "operating_hours",
             "location",
         ]
+        # Admin-made listings often have no phone or email. Blank is fine.
+        extra_kwargs = {
+            "phone_number": {"required": False, "allow_blank": True},
+            "email": {"required": False, "allow_blank": True},
+        }
+
+    def validate_phone_number(self, value):
+        # Blank is allowed here, but anything typed must still look like a number.
+        return validate_phone(value) if value.strip() else ""
 
     @transaction.atomic
     def create(self, validated_data):

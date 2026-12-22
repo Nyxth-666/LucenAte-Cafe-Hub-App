@@ -44,6 +44,7 @@ function AdminBusinessNew() {
       <BusinessEditor
         initial={emptyEditorState()}
         alwaysEnabled
+        contactOptional
         submitLabel="Create listing"
         saving={create.isPending}
         onSave={(payload) => create.mutate(payload)}

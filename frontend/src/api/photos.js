@@ -1,8 +1,13 @@
 import api from "./axios";
 
 // Step 1: ask OUR server for a signature (the secret stays on the server).
-export const getUploadSignature = async (businessId) =>
-  (await api.get(`businesses/${businessId}/images/signature/`)).data;
+// folder: "" for the business's own photos, "menu" for product photos.
+export const getUploadSignature = async (businessId, folder = "") =>
+  (
+    await api.get(`businesses/${businessId}/images/signature/`, {
+      params: folder ? { folder } : {},
+    })
+  ).data;
 
 // Step 2: upload straight to Cloudinary. We use plain fetch on purpose:
 // our axios instance would attach the login token, which Cloudinary rejects.

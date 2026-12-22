@@ -8,6 +8,8 @@ import {
   CupSoda,
 } from "lucide-react";
 
+import { Link } from "react-router-dom";
+
 import { cardImage } from "../../utils/cloudinary";
 
 const BUSINESS_TYPE_CONFIG = {
@@ -63,7 +65,11 @@ function BusinessCard({ business }) {
   const BusinessIcon = typeConfig.icon;
 
   return (
-    <article className="group overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+    <Link
+      to={`/businesses/${business.id}`}
+      aria-label={`View ${business.name}`}
+      className="group block overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
       <div className="relative flex h-52 items-center justify-center overflow-hidden bg-gradient-to-br from-lucena-primary/40 to-border">
         {business.cover_image ? (
           <img
@@ -117,7 +123,7 @@ function BusinessCard({ business }) {
           </div>
         )}
       </div>
-    </article>
+    </Link>
   );
 }
 

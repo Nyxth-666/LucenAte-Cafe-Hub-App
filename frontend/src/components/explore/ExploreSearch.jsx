@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 
-function ExploreSearch({ onSearch }) {
-  const [searchInput, setSearchInput] = useState("");
+function ExploreSearch({ onSearch, initialValue = "" }) {
+  const [searchInput, setSearchInput] = useState(initialValue);
 
   function handleSubmit(event) {
     event.preventDefault();

@@ -36,8 +36,13 @@ def is_configured():
     )
 
 
-def folder_for(business_id):
-    return f"lucenate/businesses/{business_id}"
+# "" = the business's own photos, "menu" = product photos of its menu items.
+ALLOWED_SUBFOLDERS = ("", "menu")
+
+
+def folder_for(business_id, subfolder=""):
+    base = f"lucenate/businesses/{business_id}"
+    return f"{base}/{subfolder}" if subfolder else base
 
 
 def sign(params):
@@ -53,12 +58,12 @@ def sign(params):
     return digest.hexdigest()
 
 
-def upload_credentials(business_id):
+def upload_credentials(business_id, subfolder=""):
     if not is_configured():
         raise CloudinaryNotConfigured
 
     params = {
-        "folder": folder_for(business_id),
+        "folder": folder_for(business_id, subfolder),
         "timestamp": int(time.time()),
     }
 
@@ -71,7 +76,7 @@ def upload_credentials(business_id):
     }
 
 
-def check_image(business_id, url, public_id):
+def check_image(business_id, url, public_id, subfolder=""):
     """
     Returns an error message, or None if the image really is one this
     business uploaded to OUR Cloudinary account and folder.
@@ -87,7 +92,7 @@ def check_image(business_id, url, public_id):
     if ".." in public_id or " " in public_id:
         return "Invalid photo id."
 
-    if not public_id.startswith(folder_for(business_id) + "/"):
+    if not public_id.startswith(folder_for(business_id, subfolder) + "/"):
         return "This photo doesn\u2019t belong to this business."
 
     if public_id not in url:

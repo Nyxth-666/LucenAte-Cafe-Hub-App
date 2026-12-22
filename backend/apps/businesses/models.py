@@ -53,8 +53,10 @@ class Business(models.Model):
         choices=PriceRange.choices,
     )
 
-    phone_number = models.CharField(max_length=20)
-    email = models.EmailField()
+    # Required when an owner registers (enforced in the serializers), but
+    # optional for admin-created listings, which often have no contact info.
+    phone_number = models.CharField(max_length=20, blank=True)
+    email = models.EmailField(blank=True)
 
     description = models.TextField()
 

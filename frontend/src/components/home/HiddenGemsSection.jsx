@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { Coffee, Utensils, ArrowRight } from "lucide-react";
 
 import api from "../../api/axios";
+import { typeLabel } from "../../constants/business";
+
+const COFFEE_LIKE = ["CAFE", "COFFEE_SHOP", "TEA_SHOP"];
 
 function getTimeAgo(dateString) {
   const date = new Date(dateString);
@@ -103,8 +106,9 @@ function HiddenGemsSection() {
 
           {!isPending && !isError && businesses.length > 0 && (
             businesses.map((business) => {
-              const Icon =
-                business.business_type === "CAFE" ? Coffee : Utensils;
+              const Icon = COFFEE_LIKE.includes(business.business_type)
+                ? Coffee
+                : Utensils;
 
               return (
                 <Link
@@ -122,9 +126,7 @@ function HiddenGemsSection() {
                     </h3>
 
                     <p className="mt-1 text-xs text-white/60">
-                      {business.business_type === "CAFE"
-                        ? "Café"
-                        : "Restaurant"}
+                      {typeLabel(business.business_type)}
                       {" · "}
                       {business.review_count === 0
                         ? "No reviews yet"

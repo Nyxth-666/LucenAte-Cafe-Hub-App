@@ -28,6 +28,7 @@ function AdminDetailsForm({ business }) {
       // The editor wants feature IDS; the admin view also provides the names.
       initial={editorStateFromBusiness({ ...business, features: business.feature_ids })}
       saving={save.isPending}
+      contactOptional
       onSave={(payload) => save.mutate(payload)}
     />
   );
