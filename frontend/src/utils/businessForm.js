@@ -23,18 +23,24 @@ export const emptyLocation = () => ({
 export const MIN_DESCRIPTION = 20;
 export const MAX_DESCRIPTION = 500;
 
-export function validateDetails(values) {
+// contactOptional: admins can list a place without a phone number or email.
+// Whatever IS typed must still be valid.
+export function validateDetails(values, { contactOptional = false } = {}) {
   const errors = {};
 
   if (!values.name.trim()) errors.name = "Enter your business name.";
   else if (values.name.length > 150) errors.name = "Keep the name under 150 characters.";
 
-  const phoneProblem = validatePhone(values.phone_number);
-  if (phoneProblem) errors.phone_number = phoneProblem;
+  if (!(contactOptional && !values.phone_number.trim())) {
+    const phoneProblem = validatePhone(values.phone_number);
+    if (phoneProblem) errors.phone_number = phoneProblem;
+  }
 
-  if (!values.email.trim()) errors.email = "Enter a contact email.";
-  else if (!EMAIL_PATTERN.test(values.email.trim())) {
-    errors.email = "Enter a valid email address.";
+  if (!(contactOptional && !values.email.trim())) {
+    if (!values.email.trim()) errors.email = "Enter a contact email.";
+    else if (!EMAIL_PATTERN.test(values.email.trim())) {
+      errors.email = "Enter a valid email address.";
+    }
   }
 
   const length = values.description.trim().length;

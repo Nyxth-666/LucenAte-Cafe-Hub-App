@@ -1,119 +1,86 @@
-import { useState } from "react";
 import { SlidersHorizontal, RotateCcw } from "lucide-react";
 
 import FilterGroup from "./FilterGroup";
 import FilterChip from "./FilterChip";
+import { BUSINESS_TYPES, PRICE_RANGES } from "../../constants/business";
+import { RATING_OPTIONS, countActiveFilters } from "../../utils/explore";
 
-function ExploreFilters() {
-  const [filters, setFilters] = useState({
-    category: [],
-    distance: "",
-    price: [],
-    rating: "",
-    features: [],
-    openNow: false,
-  });
-
-  function toggleOption(group, value) {
-    setFilters((previous) => {
-      const current = previous[group];
-
-      if (Array.isArray(current)) {
-        return {
-          ...previous,
-          [group]: current.includes(value)
-            ? current.filter((item) => item !== value)
-            : [...current, value],
-        };
-      }
-
-      return {
-        ...previous,
-        [group]: current === value ? "" : value,
-      };
+// Fully controlled: the page owns the filters (they live in the URL).
+//   filters     the current filters (see utils/explore.js)
+//   onChange    called with ONLY what changed, e.g. { prices: ["₱"] }
+//   onReset     clears every filter (search and sort are kept)
+function ExploreFilters({ filters, onChange, onReset, featureOptions = [] }) {
+  const toggle = (key, value) => {
+    const current = filters[key];
+    onChange({
+      [key]: current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value],
     });
-  }
+  };
 
-  function resetFilters() {
-    setFilters({
-      category: [],
-      distance: "",
-      price: [],
-      rating: "",
-      features: [],
-      openNow: false,
-    });
-  }
+  const active = countActiveFilters(filters);
 
   return (
-    <aside className="w-full lg:w-[190px]">
-
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal size={16} className="text-accent" />
-
-          <h2 className="text-sm font-bold text-text-dark">
-            Filters
-          </h2>
-        </div>
+    <div className="rounded-xl border border-border bg-surface px-4 py-4">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-text-dark">
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          Filters
+          {active > 0 && (
+            <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white">
+              {active}
+            </span>
+          )}
+        </h2>
 
         <button
           type="button"
-          onClick={resetFilters}
-          className="flex items-center gap-1 text-xs text-text-secondary transition hover:text-accent"
+          onClick={onReset}
+          disabled={active === 0}
+          className="flex items-center gap-1 text-xs font-medium text-accent transition hover:underline disabled:cursor-not-allowed disabled:text-text-secondary disabled:no-underline disabled:opacity-60"
         >
-          <RotateCcw size={12} />
+          <RotateCcw size={12} aria-hidden="true" />
           Reset
         </button>
       </div>
 
-      <FilterGroup title="Distance">
-        <div className="flex flex-wrap gap-2">
-          {["1 km", "3 km", "5 km", "10 km"].map((value) => (
-            <FilterChip
-              key={value}
-              label={value}
-              selected={filters.distance === value}
-              onClick={() => toggleOption("distance", value)}
-            />
-          ))}
-        </div>
-      </FilterGroup>
-
       <FilterGroup title="Category">
         <div className="flex flex-wrap gap-2">
-          {["Coffee Shop", "Cafés", "Restaurants", "Bakery", "Desert", "Fast Food", "Tea Shop"].map((value) => (
+          {BUSINESS_TYPES.map((type) => (
             <FilterChip
-              key={value}
-              label={value}
-              selected={filters.category.includes(value)}
-              onClick={() => toggleOption("category", value)}
+              key={type.value}
+              label={type.label}
+              selected={filters.types.includes(type.value)}
+              onClick={() => toggle("types", type.value)}
             />
           ))}
         </div>
       </FilterGroup>
 
-      <FilterGroup title="Price">
+      <FilterGroup title="Price range">
         <div className="flex flex-wrap gap-2">
-          {["₱", "₱₱", "₱₱₱"].map((value) => (
+          {PRICE_RANGES.map((range) => (
             <FilterChip
-              key={value}
-              label={value}
-              selected={filters.price.includes(value)}
-              onClick={() => toggleOption("price", value)}
+              key={range}
+              label={range}
+              selected={filters.prices.includes(range)}
+              onClick={() => toggle("prices", range)}
             />
           ))}
         </div>
       </FilterGroup>
 
-      <FilterGroup title="Rating">
+      <FilterGroup title="Minimum rating">
         <div className="flex flex-wrap gap-2">
-          {["4.5+", "4.0+", "3.0+"].map((value) => (
+          {RATING_OPTIONS.map((option) => (
             <FilterChip
-              key={value}
-              label={value}
-              selected={filters.rating === value}
-              onClick={() => toggleOption("rating", value)}
+              key={option.value}
+              label={option.label}
+              selected={filters.rating === option.value}
+              onClick={() =>
+                onChange({ rating: filters.rating === option.value ? "" : option.value })
+              }
             />
           ))}
         </div>
@@ -121,38 +88,32 @@ function ExploreFilters() {
 
       <FilterGroup title="Features">
         <div className="flex flex-wrap gap-2">
-          {[
-            "Wi-Fi",
-            "Air-conditioned",
-            "Study-friendly",
-            "Outdoor seating",
-            "Power outlets",
-            "Pet-friendly",
-          ].map((value) => (
+          {featureOptions.map((feature) => (
             <FilterChip
-              key={value}
-              label={value}
-              selected={filters.features.includes(value)}
-              onClick={() => toggleOption("features", value)}
+              key={feature}
+              label={feature}
+              selected={filters.features.includes(feature)}
+              onClick={() => toggle("features", feature)}
             />
           ))}
         </div>
       </FilterGroup>
 
-      <FilterGroup title="Availability">
-        <FilterChip
-          label="Open now"
-          selected={filters.openNow}
-          onClick={() =>
-            setFilters((previous) => ({
-              ...previous,
-              openNow: !previous.openNow,
-            }))
-          }
-        />
+      <FilterGroup title="Good to know">
+        <div className="flex flex-wrap gap-2">
+          <FilterChip
+            label="Open now"
+            selected={filters.open}
+            onClick={() => onChange({ open: !filters.open })}
+          />
+          <FilterChip
+            label="Hidden gems"
+            selected={filters.gems}
+            onClick={() => onChange({ gems: !filters.gems })}
+          />
+        </div>
       </FilterGroup>
-
-    </aside>
+    </div>
   );
 }
 

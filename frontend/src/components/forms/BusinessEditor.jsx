@@ -22,6 +22,7 @@ import {
 //   onSave       called with the request body once everything is valid
 //   saving       true while the request is running
 //   alwaysEnabled  true for "create": there is nothing to compare against
+//   contactOptional  true for admins: phone and email may be left empty
 //
 // The parent remounts this (via `key`) after a save so `initial` is reset.
 function BusinessEditor({
@@ -30,6 +31,7 @@ function BusinessEditor({
   saving = false,
   submitLabel = "Save changes",
   alwaysEnabled = false,
+  contactOptional = false,
 }) {
   const [details, setDetails] = useState(initial.details);
   const [location, setLocation] = useState(initial.location);
@@ -48,7 +50,7 @@ function BusinessEditor({
   function handleSubmit(event) {
     event.preventDefault();
 
-    const dErrors = validateDetails(details);
+    const dErrors = validateDetails(details, { contactOptional });
     const lErrors = validateLocation(location);
     const hErrors = validateHours(hours);
     setDetailErrors(dErrors);
@@ -73,6 +75,7 @@ function BusinessEditor({
           featureOptions={features.data ?? []}
           featuresLoading={features.isLoading}
           featuresFailed={features.isError}
+          contactOptional={contactOptional}
         />
       </Panel>
 
